@@ -34,7 +34,7 @@ El instalador agrega a la derecha de la barra un ícono de cuadrícula. Al hacer
 
 - El interruptor para encender o apagar los sonidos y el volumen.
 - **Sorpresa**: reproduce el inicio de una edición al azar, sin cambiar la sesión.
-- La lista de ediciones: ▶ escucha el inicio, ⏻ escucha el cierre y un clic en el nombre la deja fija. **Aleatorio** vuelve a la rotación. La opción activa lleva una tilde.
+- La lista de ediciones, con su nombre en inglés: ▶ escucha el inicio, ⏻ escucha el cierre y un clic en el nombre la deja fija. **Aleatorio** vuelve a la rotación. La opción activa lleva una tilde.
 - En el encabezado, la edición que sonó en esta sesión.
 
 El panel también se abre con `omarchy-shell fleketbreaker.winsounds toggle`, por ejemplo desde un atajo de teclado. Si el instalador no pudo agregar el ícono, ejecutá `omarchy-shell shell rescanPlugins` y `omarchy plugin enable fleketbreaker.winsounds --section right`.

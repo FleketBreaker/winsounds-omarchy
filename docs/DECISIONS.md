@@ -52,3 +52,8 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 - **`surprise`:** elige al azar dentro de la rotación, evitando la edición de la sesión cuando hay otra, y no escribe estado.
 - **Sin `--yes`:** `omarchy plugin enable` de Omarchy 4.6 rechaza esa opción; el instalador usa `omarchy plugin enable fleketbreaker.winsounds --section right`.
 - **Se reabre si:** Omarchy cambia la API de `qs.Ui` o del manifiesto de plugins.
+
+## D12 · Nombres en inglés y actualización del panel
+- **Qué:** el TSV suma la columna final `name_en`, que usan `winsounds list` (texto y JSON) y el panel. `nombre` conserva el nombre en español y los ids no cambian. Si el panel instalado difiere del repo, `install.sh` ejecuta `omarchy-restart-shell`.
+- **Por qué:** el dueño quiere la interfaz en inglés. En Omarchy 4.6, ni `omarchy-shell shell reloadPlugins` ni modificar el archivo hicieron que la barra en ejecución tomara el QML nuevo después de reemplazar la carpeta del plugin; solo el reinicio oficial del shell lo aplicó. Reinstalar sin cambios no reinicia nada.
+- **Se reabre si:** Omarchy recarga el código de los plugins sin reiniciar el shell.
