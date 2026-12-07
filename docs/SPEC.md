@@ -66,3 +66,22 @@ Integración:
 - `catalog/CATALOG.md` final con fuentes y huecos.
 
 Trabajar fase por fase, con commits chicos, y al final de cada fase dejar un resumen de 5 líneas como máximo en `docs/PROGRESS.md`.
+
+## Fase 5 — Interfaz gráfica: plugin de omarchy-shell
+Objetivo: un ícono en la barra de Omarchy que, al hacer clic, abra un panel desplegable con:
+- La lista de versiones (las de la rotación y las fijas), con botones para escuchar el inicio y el cierre de cada una.
+- Elegir una versión fija o volver a "aleatorio", marcando cuál está activa.
+- Un botón "Sorpresa" que reproduce el inicio de una versión al azar, sin cambiar la sesión ni la rotación.
+- Interruptor encendido/apagado y control de volumen.
+- Qué versión sonó en esta sesión.
+
+Reglas:
+- Referencias, solo lectura: la documentación de omarchy-shell instalada (`$OMARCHY_PATH/shell/README.md`, `shell/plugins/README.md`; esta instalación no trae `docs/omarchy-shell.md`) y el widget `omarchy.audio` (`shell/plugins/panels/audio/Panel.qml`). No se modifica nada de Omarchy.
+- El plugin vive en `plugin/` con `manifest.json` de tipo `bar-widget` e id `fleketbreaker.winsounds`.
+- `install.sh` lo copia a `~/.config/omarchy/plugins/fleketbreaker.winsounds/`, corre `omarchy-shell shell rescanPlugins` y `omarchy plugin enable fleketbreaker.winsounds --section right`. `uninstall.sh` lo deshabilita y lo borra.
+- Diseño solo con tokens del tema: `Commons.Color`, `Style.spacing`/`Style.space`, `Style.font`, `BarWidget` de `qs.Ui`, los estados de `[controls]` (`Style.hoverFillFor`, `Style.selectedFillFor`, etc.) y `Style.duration` en animaciones. Sin colores ni tamaños fijos.
+- Ícono: glifo genérico de la fuente Nerd Font de la barra (ventana o cuadrícula 2×2). Nunca el logo de Microsoft.
+- El panel no reimplementa lógica: llama a `winsounds`. Se agregan `list --json`, `status --json` y `surprise`.
+- Textos del plugin en `i18n/` (`es.json` y `en.json`), siempre con `Text.PlainText`.
+
+**CHECKPOINT: cuando el ícono esté en la barra, detenerse y pedir al dueño que lo mire y lo pruebe antes de cerrar la fase.**
