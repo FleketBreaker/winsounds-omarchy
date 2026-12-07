@@ -21,3 +21,6 @@ state/
 # Secretos
 .env
 *.token
+
+# Instrucciones locales para agentes
+CLAUDE.local.md
