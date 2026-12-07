@@ -20,3 +20,7 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 ## D4 · Sin inventar procedencias
 - **Qué:** toda entrada del catálogo lleva una URL de origen; si falta, `status=not_found`.
 - **Por qué:** el valor del catálogo depende de que sea confiable.
+
+## D5 · URLs de los WAV y reutilizaciones
+- **Qué:** `source_urls` contiene URLs separadas por punto y coma, con las descargas directas disponibles en orden de inicio y cierre, seguidas de las referencias históricas. El TSV conserva el hash de los bytes descargados. `reused:<id>` señala un WAV idéntico ya catalogado. En cierres de sesión se conserva `logoff_as_shutdown` y la coincidencia se registra en la guía.
+- **Por qué:** la descarga puede comprobar integridad y la implementación puede identificar cuándo se usa un sonido de cierre de sesión. WAV con diferentes metadatos pueden contener las mismas muestras.

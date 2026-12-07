@@ -5,6 +5,12 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 1
+- Catálogo listo para revisión en `catalog/CATALOG.md`. El TSV tiene 23 entradas, con 15 pares, 3 cierres sueltos y 5 entradas sin WAV verificado.
+- Se descargaron y decodificaron los WAV catalogados y se verificaron sus SHA-256. Vista y 7 comparten el archivo de arranque seleccionado.
+- Neptune, Whistler, Longhorn, Plus! 98 World Traveler y el tema OEM Samsung de XP quedan con fuentes y sin archivos verificados.
+- Siguiente: esperar la revisión de `CATALOG.md` antes de empezar la Fase 2.
+
 ## 2026-12-07 · Fase 0
 - Omarchy `4.6.0-1`: `default/hypr/autostart.lua` llama a `omarchy-hook post-boot` tras 2 s. El dispatcher ejecuta primero el archivo plano `post-boot` y luego los archivos de `post-boot.d/` con Bash, omitiendo `*.sample`. La guía y el código instalados no muestran un hook oficial previo al apagado o reinicio.
 - `pipewire`, `wireplumber` y `pipewire-pulse` están activos como servicios de usuario. `graphical-session.target` también está activo. El orden efectivo al apagar y la detección de apagado frente a cierre de sesión quedan por validar.
