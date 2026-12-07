@@ -36,3 +36,7 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 ## D8 · Aviso temprano de logind
 - **Qué:** el servicio de usuario escucha `PrepareForShutdown` con un inhibidor de demora de logind y reproduce antes de que se detengan los servicios del sistema. Libera la demora al terminar. Un marcador temporal evita repetir una reproducción completada en `ExecStop`.
 - **Por qué:** en el primer reinicio Bluetooth se desconectó antes de `ExecStop`, aunque los procesos de PipeWire y WirePlumber seguían activos. El orden entre unidades del usuario no protege una salida que depende de un servicio del sistema.
+
+## D9 · Workgroups 3.11 solo por selección fija
+- **Qué:** conserva el par invertido que atribuye Winhistory y queda fuera de la rotación y de los cierres de sustitución de otras ediciones.
+- **Por qué:** se verificó la identidad de los dos sonidos comparando PCM. Sigue pendiente verificar la asignación de eventos en los medios de Workgroups 3.11.

@@ -134,6 +134,13 @@ read_state() {
     printf '%s' "$value"
 }
 
+fixed_only() {
+    case $1 in
+        wfw311|vista-glass|vista-pearl|vista-tinker) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 select_startup() {
     local last id
     local -a candidates=() alternatives=()
@@ -144,7 +151,7 @@ select_startup() {
     fi
     last=$(read_state "$1")
     for id in "${ids[@]}"; do
-        case $id in vista-glass|vista-pearl|vista-tinker) continue ;; esac
+        fixed_only "$id" && continue
         if [[ " $tiers " == *" ${kind[$id]} "* ]] && valid_asset "$id:startup"; then
             candidates+=("$id")
             [[ $id == "$last" ]] || alternatives+=("$id")
@@ -218,6 +225,7 @@ nearest_shutdown() {
     for index in "${!ids[@]}"; do
         candidate=${ids[index]}
         [[ $candidate != "$id" && ${kind[$candidate]} != alt && $(family "$candidate") == "$group" ]] || continue
+        fixed_only "$candidate" && continue
         distance=$((index - current_index))
         (( distance < 0 )) && distance=$((-distance))
         if (( distance < best_distance )) && authentic_shutdown "$candidate"; then
