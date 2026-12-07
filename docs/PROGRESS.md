@@ -5,6 +5,12 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 1, revisión
+- Se unificó Windows 98 y 98 SE con `o98.wav`. El clic de navegación `START.WAV` dura 46 ms.
+- Windows Me reutiliza el audio de Windows 2000 RTM. Se documentó el recurso de arranque de Windows 7 dentro de `imageres.dll` y su atribución a la melodía de Vista.
+- Glass, Pearl y Tinker quedan reservados para selección fija con el inicio de Vista. Neptune, Whistler y Longhorn conservan `not_found`.
+- Siguiente: presentar el catálogo corregido y esperar la revisión antes de empezar la Fase 2.
+
 ## 2026-12-07 · Fase 1
 - Catálogo listo para revisión en `catalog/CATALOG.md`. El TSV tiene 23 entradas, con 15 pares, 3 cierres sueltos y 5 entradas sin WAV verificado.
 - Se descargaron y decodificaron los WAV catalogados y se verificaron sus SHA-256. Vista y 7 comparten el archivo de arranque seleccionado.

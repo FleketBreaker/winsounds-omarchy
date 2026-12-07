@@ -22,5 +22,9 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 - **Por qué:** el valor del catálogo depende de que sea confiable.
 
 ## D5 · URLs de los WAV y reutilizaciones
-- **Qué:** `source_urls` contiene URLs separadas por punto y coma, con las descargas directas disponibles en orden de inicio y cierre, seguidas de las referencias históricas. El TSV conserva el hash de los bytes descargados. `reused:<id>` señala un WAV idéntico ya catalogado. En cierres de sesión se conserva `logoff_as_shutdown` y la coincidencia se registra en la guía.
+- **Qué:** `source_urls` contiene URLs separadas por punto y coma, con las descargas directas disponibles en orden de inicio y cierre, seguidas de las referencias históricas. El TSV conserva el hash de los bytes descargados. `reused:<id>` señala un WAV idéntico o el mismo audio decodificado; la guía distingue ambos casos. El cierre de Me conserva la atribución a Logoff en notas y apunta a 2000 RTM con `reused:win2000`.
 - **Por qué:** la descarga puede comprobar integridad y la implementación puede identificar cuándo se usa un sonido de cierre de sesión. WAV con diferentes metadatos pueden contener las mismas muestras.
+
+## D6 · Esquemas de Vista solo por selección fija
+- **Qué:** Glass, Pearl y Tinker usan el inicio de Vista (`fallback:vista`) y su propio cierre cuando se eligen como versión fija.
+- **Por qué:** permite escuchar cada esquema sin añadir tres apariciones del mismo arranque a la rotación aleatoria.

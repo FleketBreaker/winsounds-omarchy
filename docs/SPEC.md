@@ -28,7 +28,7 @@ Valores de provenance: `original` | `reused:<id>` | `logoff_as_shutdown` | `unof
 - Detectar reutilizaciones comparando sha256 entre versiones (por ejemplo, ¿Windows 7 reutiliza el startup de Vista? winhistory los agrupa y all-windows-sounds los separa; resolverlo con checksums, no por suposición).
 - Cuando las fuentes se contradigan, registrar el conflicto en `notas`.
 - Distinguir "shutdown" de "logoff" cuando la versión tenga ambos.
-- `fanmade` y `unofficial` quedan fuera de la rotación por defecto.
+- `fanmade` y `unofficial` quedan fuera de la rotación por defecto. `vista-glass`, `vista-pearl` y `vista-tinker` se admiten solo como selección fija y usan el inicio de Vista.
 
 **CHECKPOINT: al terminar la Fase 1, detenerse y pedir revisión de `CATALOG.md` antes de seguir.**
 
@@ -42,7 +42,7 @@ Instalación en el sistema:
 Subcomandos: `startup`, `shutdown`, `list`, `preview <id> [startup|shutdown]`, `set random|<id>`, `on`, `off`, `volume <0-1>`, `status`, `menu` (opcional, solo si existe `omarchy-launch-walker`), `fetch` (descarga y verifica sha256), `doctor`.
 
 Lógica:
-- `startup`: si está deshabilitado, salir en silencio. Elegir la versión (fija o al azar entre las habilitadas con startup disponible, sin repetir `last` cuando haya más de una opción), escribir `current` y `last`, reproducir sin bloquear la sesión.
+- `startup`: si está deshabilitado, salir en silencio. Elegir la versión (fija o al azar entre las habilitadas con startup disponible, sin repetir `last` cuando haya más de una opción y excluyendo de la selección al azar los tres esquemas de Vista reservados para selección fija), escribir `current` y `last`, reproducir sin bloquear la sesión.
 - `shutdown`: leer `current`. Si falta, usar `last`; si también falta, salir en silencio. Si no hay shutdown auténtico, aplicar `SHUTDOWN_FALLBACK`: `family` usa el shutdown de la versión más cercana de la misma familia y lo indica en el log; `silent` no reproduce nada. Reproducción bloqueante con un timeout máximo de 6 s.
 - Un archivo inexistente o corrupto nunca debe romper el inicio ni el apagado: loguear y salir con 0.
 
