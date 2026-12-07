@@ -4,9 +4,14 @@
   "name": "Winsounds",
   "version": "1.0.0",
   "author": "FleketBreaker",
-  "description": "Historical Windows startup and shutdown sounds: preview, pick a version, volume and on/off",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "license": "MIT",
+  "description": "Plays a historical Windows startup sound each session and the matching shutdown sound. Bar panel to preview, pick a version, adjust volume and turn it on or off. Sounds are downloaded separately.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
   "barWidget": {
     "displayName": "Winsounds",
     "description": "Historical Windows startup and shutdown sounds",

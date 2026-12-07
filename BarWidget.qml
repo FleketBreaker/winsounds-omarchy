@@ -1,6 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
-import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
@@ -16,7 +17,16 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  readonly property string program: Quickshell.env("HOME") + "/.local/bin/winsounds"
+  // El plugin trae su propia copia del comando y del instalador (D13).
+  readonly property string pluginDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^[a-z]+:\/\//, "")).replace(/\/$/, "")
+  readonly property string program: pluginDir + "/bin/winsounds"
+
+  // Integración instalada: comando, hook, servicio, catálogo y audios.
+  property bool setupChecked: false
+  property bool setupReady: true
+  property var setupMissing: []
+  property bool settingUp: false
+  property bool setupFailed: false
 
   // Lo que esperan del dueño el bar y KeyboardPanel (igual que qs.Ui.Panel).
   property bool opened: false
@@ -48,7 +58,7 @@ BarWidget {
   // Cursor de teclado: 0 es "Aleatorio", después las versiones en orden.
   property int cursorIndex: -1
 
-  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   readonly property var rotationEntries: entries.filter(function(e) { return e.rotation })
   readonly property var fixedEntries: entries.filter(function(e) { return !e.rotation && e.startup })
@@ -64,7 +74,7 @@ BarWidget {
   readonly property string fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
 
   function nameOf(id) {
-    for (var i = 0; i < entries.length; i++) if (entries[i].id === id) return entries[i].name
+    for (let i = 0; i < entries.length; i++) if (entries[i].id === id) return entries[i].name
     return id
   }
 
@@ -79,8 +89,8 @@ BarWidget {
     try { data = JSON.parse(text) } catch (e) { return null }
     if (!Array.isArray(data)) return null
     var list = []
-    for (var i = 0; i < data.length && list.length < 100; i++) {
-      var e = data[i]
+    for (let i = 0; i < data.length && list.length < 100; i++) {
+      const e = data[i]
       if (!e || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(e.id))) continue
       list.push({
         id: String(e.id),
@@ -108,7 +118,29 @@ BarWidget {
     root.failed = false
   }
 
+  function checkSetup() {
+    if (!setupProc.running && !root.settingUp) setupProc.running = true
+  }
+  function runSetup() {
+    if (root.settingUp) return
+    root.settingUp = true
+    root.setupFailed = false
+    installProc.running = true
+  }
+  function applySetup(text) {
+    var data
+    try { data = JSON.parse(text) } catch (e) { return }
+    if (!data || typeof data !== "object") return
+    var known = ["command", "startup-hook", "shutdown-service", "catalog", "sounds"]
+    var missing = Array.isArray(data.missing)
+      ? data.missing.filter(function(m) { return known.indexOf(m) >= 0 }) : []
+    root.setupReady = data.ready === true
+    root.setupMissing = missing.filter(function(m, i) { return missing.indexOf(m) === i })
+    root.setupChecked = true
+  }
+
   function refresh() {
+    checkSetup()
     if (!statusProc.running) statusProc.running = true
     if (!listProc.running) listProc.running = true
   }
@@ -169,14 +201,35 @@ BarWidget {
 
   onOpenedChanged: if (!opened) cursorIndex = -1
 
-  Component.onCompleted: statusProc.running = true
+  Component.onCompleted: { statusProc.running = true; setupProc.running = true }
 
-  // omarchy-shell fleketbreaker.winsounds open|close|toggle
-  ShellIpc {
+  Process {
+    id: setupProc
+    command: [root.program, "setup-status"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.applySetup(text)
+    }
+  }
+
+  // Instala o actualiza la integración con el instalador del propio plugin.
+  Process {
+    id: installProc
+    command: ["bash", root.pluginDir + "/install.sh"]
+    onExited: function(exitCode) {
+      root.settingUp = false
+      root.setupFailed = exitCode !== 0
+      root.refresh()
+    }
+  }
+
+  // omarchy-shell fleketbreaker.winsounds open|close|toggle|setup
+  Commons.ShellIpc {
     target: root.moduleName
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function setup(): void { root.open(); root.runSetup() }
   }
 
   Process {
@@ -342,7 +395,7 @@ BarWidget {
           }
 
           Text {
-            visible: root.failed
+            visible: root.failed && root.setupReady
             width: parent.width
             textFormat: Text.PlainText
             text: strings.t("error")
@@ -350,6 +403,47 @@ BarWidget {
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
+          }
+
+          // ---- Set up: falta la integración o quedó desactualizada ----
+          Column {
+            visible: root.setupChecked && (!root.setupReady || root.settingUp || root.setupFailed)
+            width: parent.width
+            spacing: Style.space(8)
+
+            PanelSeparator { foreground: root.foreground }
+
+            PanelSectionHeader {
+              text: strings.t("setup.title")
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+            }
+
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: root.settingUp ? strings.t("setup.running")
+                : root.setupFailed ? strings.t("setup.failed")
+                : strings.t("setup.body").arg(root.setupMissing.map(function(m) { return strings.t("missing." + m) }).join(", "))
+              color: root.setupFailed && !root.settingUp ? Commons.Color.urgent : root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
+            }
+
+            Button {
+              visible: !root.setupReady || root.settingUp
+              x: Math.max(Style.spacing.hairline, Style.normalBorderWidth)
+              width: parent.width - 2 * x
+              bordered: true
+              selected: true
+              enabled: !root.settingUp
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              iconText: "\u{F0493}"
+              text: root.settingUp ? strings.t("setup.busy") : strings.t("setup.button")
+              onClicked: root.runSetup()
+            }
           }
 
           PanelSeparator { foreground: root.foreground }
@@ -451,6 +545,7 @@ BarWidget {
               label: strings.t("random")
               caption: strings.t("random.hint")
               cursorPosition: 0
+              scrollView: scrollArea
             }
 
             Item { width: 1; height: Style.space(8) }
@@ -473,6 +568,7 @@ BarWidget {
                 label: modelData.name
                 caption: modelData.year
                 cursorPosition: 1 + index
+                scrollView: scrollArea
               }
             }
 
@@ -496,6 +592,7 @@ BarWidget {
                 label: modelData.name
                 caption: modelData.year
                 cursorPosition: 1 + root.rotationEntries.length + index
+                scrollView: scrollArea
               }
             }
           }
@@ -524,12 +621,15 @@ BarWidget {
     currentFill: root.selectedFill
     implicitHeight: rowInner.implicitHeight + Style.spacing.xl
 
-    onHasCursorChanged: if (hasCursor) {
-      var point = row.mapToItem(panelColumn, 0, 0)
-      var flick = scrollArea.contentItem
+    // La lista con scroll del panel, para seguir al cursor de teclado.
+    property Item scrollView: null
+
+    onHasCursorChanged: if (hasCursor && scrollView) {
+      const flick = scrollView.contentItem
+      const point = row.mapToItem(flick.contentItem, 0, 0)
       if (point.y < flick.contentY) flick.contentY = point.y
-      else if (point.y + row.height > flick.contentY + scrollArea.height)
-        flick.contentY = point.y + row.height - scrollArea.height
+      else if (point.y + row.height > flick.contentY + scrollView.height)
+        flick.contentY = point.y + row.height - scrollView.height
     }
 
     MouseArea {
