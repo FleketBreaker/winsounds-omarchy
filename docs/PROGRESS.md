@@ -5,6 +5,12 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 6 (en espera del dueño)
+- Repo reestructurado para el marketplace (D13): plugin, `README.md` en inglés con aviso de audios y marcas, `LICENSE` MIT y `preview.png` en la raíz. `manifest.json` con `author`, `description` y `license`.
+- Panel con estado "Set up" (`winsounds setup-status` + `install.sh` del plugin) e IPC `setup`. Se probó en la barra real quitando el hook: el panel lo detectó y lo reinstaló idéntico. Se simuló en un HOME aislado la instalación y la desinstalación desde un clon en la carpeta del plugin.
+- Validaciones de la página: `omarchy plugin validate`, `qmllint` (código 0, solo avisos explicados en D13) y `rescanPlugins` + `plugin list --json`. Gitleaks sin hallazgos en todo el historial; sin symlinks ni datos personales. Hay 4 stashes locales "codexw-respaldo" que no se publican.
+- **Pendiente del dueño:** decidir si hace público el repo y si envía la postulación (https://plugins.omarchy.org/publish.html, plantilla de issue o `SUBMISSION.md`). No se hizo ninguna de las dos cosas.
+
 ## 2026-12-07 · Fase 5 cerrada
 - Ajustes tras la revisión del dueño: el catálogo suma `name_en`, que usan `winsounds list` y el panel (D12). El año de 98/98 SE se ve completo, la sesión ocupa hasta dos líneas, Surprise quedó alineado y los nombres largos pasan a una segunda línea.
 - Se revisó el panel completo en la barra real, con scroll hasta Tinker: todo en inglés y sin textos cortados. Pasan `tests/cli-json.sh`, `omarchy plugin validate`, `omarchy agent look plugin` y `winsounds doctor`.

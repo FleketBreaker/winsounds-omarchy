@@ -23,14 +23,16 @@ Sistema para Omarchy (Arch + Hyprland) que, en cada inicio de sesión gráfica, 
 - **Al terminar una fase o la sesión:** actualizar `docs/PROGRESS.md` (qué se hizo, qué falta, bloqueos, próximos pasos concretos). Si se tomó una decisión de diseño, agregarla a `docs/DECISIONS.md` con su motivo. Después hacer `git push`.
 - La próxima sesión tiene que poder seguir leyendo solo el repo, sin el chat anterior.
 
-## Estructura prevista
+## Estructura
 ```
+manifest.json, BarWidget.qml, i18n/   # plugin de omarchy-shell (raíz: requisito del marketplace)
+README.md (inglés), LICENSE (MIT), preview.png
 bin/winsounds                 # script único con subcomandos
 catalog/catalog.tsv           # catálogo histórico (sin audios)
 catalog/CATALOG.md            # versión legible, con fuentes y huecos
 hooks/post-boot.d/50-winsounds
 systemd/winsounds-shutdown.service
-install.sh / uninstall.sh
+install.sh / uninstall.sh     # funcionan desde un clon o desde la carpeta del plugin
 tests/
 docs/SPEC.md | PROGRESS.md | DECISIONS.md
 ```
