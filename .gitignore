@@ -1,0 +1,23 @@
+# Audios: nunca se commitean (sin licencia redistribuible)
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.opus
+*.m4a
+sounds/
+downloads/
+
+# Estado y logs locales
+state/
+*.log
+
+# Editor / SO
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Secretos
+.env
+*.token

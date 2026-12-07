@@ -1,0 +1,22 @@
+# Decisiones
+
+Cada decisión: qué se decidió, por qué, y qué la reabriría.
+
+## D1 · Inicio vía hook `post-boot` de Omarchy
+- **Qué:** `~/.config/omarchy/hooks/post-boot.d/50-winsounds`.
+- **Por qué:** es el mecanismo oficial, vive en `~/.config` y sobrevive a `omarchy update`.
+- **Se reabre si:** la Fase 0 muestra que el evento no existe en la versión instalada (en ese caso, `exec-once` en un archivo de configuración de Hyprland del usuario).
+
+## D2 · Apagado vía servicio de usuario systemd con `ExecStop`
+- **Qué:** `winsounds-shutdown.service`, ordenado `After=` PipeWire/WirePlumber para que se detenga antes que el audio.
+- **Por qué:** cubre el menú, la terminal y el botón de encendido (apagado ordenado) sin tocar archivos de Omarchy.
+- **Descartado:** parchear `omarchy-menu` / wrappers en el PATH (enfoque de techheart.life): viola la regla 1 y no cubre apagados fuera del menú.
+- **Se reabre si:** en un apagado real PipeWire ya no está disponible cuando corre `ExecStop`.
+
+## D3 · Audios fuera del repo
+- **Qué:** el repo guarda el catálogo con URL y sha256; `winsounds fetch` descarga los audios localmente.
+- **Por qué:** los audios son de Microsoft y no tienen licencia redistribuible.
+
+## D4 · Sin inventar procedencias
+- **Qué:** toda entrada del catálogo lleva una URL de origen; si falta, `status=not_found`.
+- **Por qué:** el valor del catálogo depende de que sea confiable.
