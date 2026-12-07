@@ -80,7 +80,7 @@ change_config() (
 )
 
 declare -a ids=()
-declare -A names=() kind=() statuses=() filenames=() hashes=() urls=() provenance=()
+declare -A names=() years=() kind=() statuses=() filenames=() hashes=() urls=() provenance=()
 
 load_catalog() {
     local line header id name year build tier start start_origin stop stop_origin sources start_hash stop_hash status notes field
@@ -99,6 +99,7 @@ load_catalog() {
             [[ -z $stop && -z $stop_hash || -n $stop && $stop_hash =~ ^[a-f0-9]{64}$ ]] || return 1
             ids+=("$id")
             names[$id]=$name
+            years[$id]=$year
             kind[$id]=$tier
             statuses[$id]=$status
             filenames[$id:startup]=$start
@@ -146,20 +147,18 @@ fixed_only() {
     esac
 }
 
-select_startup() {
-    local last id
+in_rotation() {
+    ! fixed_only "$1" && [[ " $tiers " == *" ${kind[$1]} "* ]] && valid_asset "$1:startup"
+}
+
+# Elige al azar dentro de la rotación, evitando $1 cuando hay otra opción.
+pick_random() {
+    local avoid=$1 id
     local -a candidates=() alternatives=()
-    if [[ $mode == fixed ]]; then
-        known_id "$fixed_id" && valid_asset "$fixed_id:startup" || return 1
-        selected=$fixed_id
-        return
-    fi
-    last=$(read_state "$1")
     for id in "${ids[@]}"; do
-        fixed_only "$id" && continue
-        if [[ " $tiers " == *" ${kind[$id]} "* ]] && valid_asset "$id:startup"; then
+        if in_rotation "$id"; then
             candidates+=("$id")
-            [[ $id == "$last" ]] || alternatives+=("$id")
+            [[ $id == "$avoid" ]] || alternatives+=("$id")
         fi
     done
     (( ${#candidates[@]} > 0 )) || return 1
@@ -167,6 +166,15 @@ select_startup() {
         candidates=("${alternatives[@]}")
     fi
     selected=${candidates[RANDOM % ${#candidates[@]}]}
+}
+
+select_startup() {
+    if [[ $mode == fixed ]]; then
+        known_id "$fixed_id" && valid_asset "$fixed_id:startup" || return 1
+        selected=$fixed_id
+        return
+    fi
+    pick_random "$(read_state "$1")"
 }
 
 play() {
@@ -186,6 +194,53 @@ play() {
     if [[ $key == *:shutdown ]]; then
         log "pw-play terminó con código 0: $key"
     fi
+}
+
+# Reemplaza el proceso por el reproductor: terminar este proceso corta el audio.
+play_exec() {
+    local key=$1 path
+    valid_asset "$key" || fail "archivo ausente o corrupto: $key"
+    command -v pw-play >/dev/null || fail 'pw-play no disponible'
+    path=$(asset_path "$key")
+    exec timeout --kill-after=1s 20s pw-play --volume="$volume" "$path"
+}
+
+json_string() {
+    local value=$1
+    value=${value//\\/\\\\}
+    value=${value//\"/\\\"}
+    value=${value//$'\t'/\\t}
+    value=${value//$'\n'/\\n}
+    value=${value//$'\r'/\\r}
+    printf '"%s"' "$value"
+}
+
+json_bool() {
+    if "$@"; then printf true; else printf false; fi
+}
+
+list_json() {
+    local id separator=
+    printf '['
+    for id in "${ids[@]}"; do
+        printf '%s{"id":%s,"name":%s,"year":%s,"tier":%s,"status":%s,"startup":%s,"shutdown":%s,"rotation":%s,"fixed_only":%s}' \
+            "$separator" "$(json_string "$id")" "$(json_string "${names[$id]}")" \
+            "$(json_string "${years[$id]}")" "$(json_string "${kind[$id]}")" \
+            "$(json_string "${statuses[$id]}")" "$(json_bool valid_asset "$id:startup")" \
+            "$(json_bool valid_asset "$id:shutdown")" "$(json_bool in_rotation "$id")" \
+            "$(json_bool fixed_only "$id")"
+        separator=,
+    done
+    printf ']\n'
+}
+
+status_json() {
+    local number=$volume
+    [[ $number == .* ]] && number=0$number
+    printf '{"enabled":%s,"volume":%s,"mode":%s,"fixed":%s,"session":%s,"last":%s}\n' \
+        "$(json_bool test "$enabled" = 1)" "$number" "$(json_string "$mode")" \
+        "$(json_string "$fixed_id")" "$(json_string "$(read_state current)")" \
+        "$(json_string "$(read_state last)")"
 }
 
 startup() {
@@ -436,15 +491,15 @@ doctor() {
 }
 
 usage() {
-    printf '%s\n' 'Uso: winsounds startup [--dry-run] | shutdown | list | preview ID [startup|shutdown]' \
-        '     winsounds set random|ID | on | off | volume 0-1 | status | fetch [ID] | doctor'
+    printf '%s\n' 'Uso: winsounds startup [--dry-run] | shutdown | list [--json] | preview ID [startup|shutdown]' \
+        '     winsounds surprise | set random|ID | on | off | volume 0-1 | status [--json] | fetch [ID] | doctor'
 }
 
 command=${1:-help}
 (( $# == 0 )) || shift
 case $command in
     help|-h|--help) usage; exit 0 ;;
-    startup|shutdown|list|preview|set|fetch|doctor)
+    startup|shutdown|list|preview|surprise|set|fetch|doctor)
         if ! load_catalog; then
             log "catálogo ausente o inválido: $catalog"
             case $command in startup|shutdown) exit 0 ;; *) exit 1 ;; esac
@@ -467,7 +522,8 @@ case $command in
         (( $# == 0 )) || fail 'uso: shutdown'
         shutdown ;;
     list)
-        (( $# == 0 )) || fail 'uso: list'
+        [[ $# == 0 || ( $# == 1 && $1 == --json ) ]] || fail 'uso: list [--json]'
+        if (( $# == 1 )); then list_json; exit 0; fi
         for id in "${ids[@]}"; do
             printf '%s\t%s\t%s\t%s\n' "$id" "${names[$id]}" "${kind[$id]}" "${statuses[$id]}"
         done ;;
@@ -475,7 +531,12 @@ case $command in
         [[ $# -ge 1 && $# -le 2 ]] && known_id "$1" || fail 'uso: preview ID [startup|shutdown]'
         event=${2:-startup}
         [[ $event == startup || $event == shutdown ]] || fail 'evento inválido'
-        play "$1:$event" 20s ;;
+        play_exec "$1:$event" ;;
+    surprise)
+        (( $# == 0 )) || fail 'uso: surprise'
+        pick_random "$(read_state current)" || fail 'sin audio de inicio disponible'
+        printf '%s\n' "$selected"
+        play_exec "$selected:startup" ;;
     set)
         [[ $# == 1 ]] || fail 'uso: set random|ID'
         if [[ $1 != random ]]; then
@@ -489,7 +550,8 @@ case $command in
         (( $# == 0 )) || fail "uso: $command"
         change_config "$command" ;;
     status)
-        (( $# == 0 )) || fail 'uso: status'
+        [[ $# == 0 || ( $# == 1 && $1 == --json ) ]] || fail 'uso: status [--json]'
+        if (( $# == 1 )); then status_json; exit 0; fi
         printf 'Habilitado: %s\nVolumen: %s\nModo: %s\nVersión fija: %s\nSesión: %s\nÚltima: %s\n' \
             "$enabled" "$volume" "$mode" "${fixed_id:--}" "$(read_state current)" "$(read_state last)" ;;
     fetch)
