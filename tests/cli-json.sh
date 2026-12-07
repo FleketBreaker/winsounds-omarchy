@@ -59,4 +59,14 @@ check 'surprise no cambia la sesión' test "$(cat "$XDG_STATE_HOME/winsounds/cur
 rm "$data/sounds/alpha/a.wav"
 check 'surprise sin audios termina con error y sin reproducir' bash -c '! bin/winsounds surprise 2>/dev/null'
 
+# Sin nada instalado en un HOME vacío, setup-status pide toda la integración.
+mkdir -p "$root/home"
+setup=$(HOME=$root/home XDG_CONFIG_HOME=$root/home/.config bin/winsounds setup-status)
+check 'setup-status detecta la integración faltante' python3 -I -c '
+import json, sys
+d = json.loads(sys.argv[1])
+assert d["ready"] is False, d
+assert d["missing"] == ["command", "startup-hook", "shutdown-service", "catalog", "sounds"], d
+' "$setup"
+
 exit "$failures"

@@ -490,9 +490,45 @@ doctor() {
     return "$failed"
 }
 
+# Compara la integración instalada con la copia que trae el plugin. Solo tiene
+# sentido ejecutado desde el repo o la carpeta del plugin.
+setup_status() {
+    local source_dir unit=winsounds-shutdown.service unit_dir id event item separator=
+    local -a missing=()
+    source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P) || fail 'carpeta del plugin no disponible'
+    [[ -f $source_dir/catalog/catalog.tsv && -f $source_dir/install.sh ]] ||
+        fail 'setup-status se ejecuta desde la carpeta del plugin'
+    unit_dir=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+    cmp -s -- "$source_dir/bin/winsounds" "$HOME/.local/bin/winsounds" || missing+=(command)
+    cmp -s -- "$source_dir/hooks/post-boot.d/50-winsounds" "$HOME/.config/omarchy/hooks/post-boot.d/50-winsounds" ||
+        missing+=(startup-hook)
+    if ! cmp -s -- "$source_dir/systemd/$unit" "$unit_dir/$unit" ||
+        ! systemctl --user --root=/ is-enabled --quiet "$unit" 2>/dev/null; then
+        missing+=(shutdown-service)
+    fi
+    cmp -s -- "$source_dir/catalog/catalog.tsv" "$catalog" || missing+=(catalog)
+    catalog=$source_dir/catalog/catalog.tsv
+    if load_catalog; then
+        for id in "${ids[@]}"; do
+            for event in startup shutdown; do
+                if [[ -n ${filenames[$id:$event]} ]] && ! valid_asset "$id:$event"; then
+                    missing+=(sounds)
+                    break 2
+                fi
+            done
+        done
+    else
+        missing+=(catalog)
+    fi
+    printf '{"ready":%s,"missing":[' "$(json_bool test "${#missing[@]}" = 0)"
+    for item in "${missing[@]}"; do printf '%s"%s"' "$separator" "$item"; separator=,; done
+    printf ']}\n'
+}
+
 usage() {
     printf '%s\n' 'Uso: winsounds startup [--dry-run] | shutdown | list [--json] | preview ID [startup|shutdown]' \
-        '     winsounds surprise | set random|ID | on | off | volume 0-1 | status [--json] | fetch [ID] | doctor'
+        '     winsounds surprise | set random|ID | on | off | volume 0-1 | status [--json] | fetch [ID] | doctor' \
+        '     winsounds setup-status   (desde la carpeta del plugin)'
 }
 
 command=${1:-help}
@@ -504,7 +540,7 @@ case $command in
             log "catálogo ausente o inválido: $catalog"
             case $command in startup|shutdown) exit 0 ;; *) exit 1 ;; esac
         fi ;;
-    watch-shutdown|on|off|volume|status) ;;
+    watch-shutdown|on|off|volume|status|setup-status) ;;
     *) usage >&2; exit 2 ;;
 esac
 read_config
@@ -560,4 +596,7 @@ case $command in
     doctor)
         (( $# == 0 )) || fail 'uso: doctor'
         doctor ;;
+    setup-status)
+        (( $# == 0 )) || fail 'uso: setup-status'
+        setup_status ;;
 esac
