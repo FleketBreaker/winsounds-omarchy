@@ -5,6 +5,13 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 0
+- Omarchy `4.6.0-1`: `default/hypr/autostart.lua` llama a `omarchy-hook post-boot` tras 2 s. El dispatcher ejecuta primero el archivo plano `post-boot` y luego los archivos de `post-boot.d/` con Bash, omitiendo `*.sample`. La guía y el código instalados no muestran un hook oficial previo al apagado o reinicio.
+- `pipewire`, `wireplumber` y `pipewire-pulse` están activos como servicios de usuario. `graphical-session.target` también está activo. El orden efectivo al apagar y la detección de apagado frente a cierre de sesión quedan por validar.
+- Formatos anunciados en el equipo: `pw-play` y `paplay` admiten WAV, MPEG-1/2 Audio, FLAC y Ogg. `aplay` admite WAV, VOC, RAW y AU. `ffplay` usa FFmpeg y `mpv` ofrece el lector libavformat para WAV, MP3, FLAC y Ogg.
+- [TechHeart](https://techheart.life/articles/omarchy-customization) usa un wrapper y un parche del menú al ejecutarlo. [All Windows Sounds](https://github.com/MCPlayer2015/all-windows-sounds) separa NT 5.0, 2000 Beta 3, Vista y 7 y solo acredita a Microsoft. [Winhistory](https://www.winhistory.de/more/winstart/winstart_en.htm) ofrece WAV y MP3, agrupa Vista/7/8/10 y rotula varios cierres como logoff. No se verificó un par de sonidos para Neptune, Whistler o Longhorn en estas fuentes.
+- Siguiente: construir el catálogo de la Fase 1, buscar fuentes para las betas, verificar reutilizaciones con SHA-256 y revisar `CATALOG.md` antes de implementar. Sin bloqueos para empezar el catálogo.
+
 ## 2026-12-07 · Setup
 - Repo creado con `AGENTS.md`, `docs/SPEC.md`, `docs/DECISIONS.md` y `.gitignore`.
 - Hallazgos previos (sin verificar en el equipo):
