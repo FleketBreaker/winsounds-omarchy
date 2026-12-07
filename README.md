@@ -24,8 +24,20 @@ El instalador configura el hook y el servicio de usuario, descarga los WAV y ver
 | Cambiar el volumen | `winsounds volume 0.5` |
 | Desactivar o volver a activar los sonidos | `winsounds off` o `winsounds on` |
 | Ver qué edición quedó elegida para la sesión | `winsounds status` |
+| Escuchar el inicio de una edición al azar | `winsounds surprise` |
 
 La edición fija o aleatoria se elige en el próximo inicio de sesión. Glass, Pearl y Tinker están disponibles como edición fija y en la vista previa. Glass, Pearl y Tinker toman el inicio de Vista.
+
+## Ícono en la barra
+
+El instalador agrega a la derecha de la barra un ícono de cuadrícula. Al hacer clic se abre un panel con:
+
+- El interruptor para encender o apagar los sonidos y el volumen.
+- **Sorpresa**: reproduce el inicio de una edición al azar, sin cambiar la sesión.
+- La lista de ediciones: ▶ escucha el inicio, ⏻ escucha el cierre y un clic en el nombre la deja fija. **Aleatorio** vuelve a la rotación. La opción activa lleva una tilde.
+- En el encabezado, la edición que sonó en esta sesión.
+
+El panel también se abre con `omarchy-shell fleketbreaker.winsounds toggle`, por ejemplo desde un atajo de teclado. Si el instalador no pudo agregar el ícono, ejecutá `omarchy-shell shell rescanPlugins` y `omarchy plugin enable fleketbreaker.winsounds --section right`.
 
 ## Ajustes de cierre
 
@@ -39,4 +51,4 @@ journalctl --user -b -1 -u winsounds-shutdown.service
 
 ## Desinstalación
 
-`./uninstall.sh` detiene el servicio y retira su unidad, el hook y el comando. Conserva las descargas, el catálogo local, los ajustes y el estado. `./uninstall.sh --purge` también ofrece borrar esos datos y pide confirmación antes de hacerlo.
+`./uninstall.sh` detiene el servicio y retira su unidad, el hook, el comando y el ícono de la barra. Conserva las descargas, el catálogo local, los ajustes y el estado. `./uninstall.sh --purge` también ofrece borrar esos datos y pide confirmación antes de hacerlo.

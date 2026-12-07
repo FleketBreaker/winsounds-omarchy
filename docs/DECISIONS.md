@@ -44,3 +44,11 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 ## D10 · Una sola entrada para la familia 3.x
 - **Qué:** por decisión del dueño, queda `win31` con TADA al inicio y CHIMES al cierre. Se retiran `wfw311` y `nt3x` del catálogo y la selección. Una configuración fija guardada con alguno de esos IDs pasa a elegir `win31`.
 - **Por qué:** las tres entradas usaban los mismos dos audios; mantener las tres repetía sonidos en la rotación.
+
+## D11 · Plugin de barra sobre `BarWidget` con `KeyboardPanel`
+- **Qué:** `plugin/BarWidget.qml` extiende `BarWidget` de `qs.Ui`, usa `BarIconButton` con el glifo `md-view_grid` (U+F0570) y un `KeyboardPanel` como el de `omarchy.audio`. Lee `winsounds list --json` y `status --json` al abrir y ejecuta `winsounds` para cada cambio. No usa timers: con el panel cerrado solo corre una consulta de estado al cargar. Expone IPC `open`/`close`/`toggle` en `fleketbreaker.winsounds`.
+- **Por qué:** el pedido exige `BarWidget` y tokens del tema; `KeyboardPanel` da el mismo despliegue, cierre por clic afuera, Esc y cambio entre paneles que los widgets de Omarchy. Toda la lógica queda en el comando.
+- **Reproducción cortable:** `preview` y `surprise` reemplazan el proceso por `timeout pw-play` (`exec`). Al terminar el proceso desde el panel, `timeout` reenvía la señal y el audio se corta. Hay una sola reproducción a la vez.
+- **`surprise`:** elige al azar dentro de la rotación, evitando la edición de la sesión cuando hay otra, y no escribe estado.
+- **Sin `--yes`:** `omarchy plugin enable` de Omarchy 4.6 rechaza esa opción; el instalador usa `omarchy plugin enable fleketbreaker.winsounds --section right`.
+- **Se reabre si:** Omarchy cambia la API de `qs.Ui` o del manifiesto de plugins.

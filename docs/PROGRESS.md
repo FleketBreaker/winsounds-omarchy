@@ -5,6 +5,12 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 5 (en checkpoint)
+- Fase 5 agregada a `SPEC.md`. `winsounds` suma `list --json`, `status --json` y `surprise`. `tests/cli-json.sh` lo prueba en un entorno aislado, incluido texto con comillas y forma de HTML.
+- Plugin `fleketbreaker.winsounds` en `plugin/`. `omarchy plugin validate` y `omarchy agent look plugin` pasan sin errores de QML. Se instaló en la barra real, se abrió por IPC y se vio el panel con el tema activo. Reinstalar no duplica el ícono. La desinstalación se probó aislada.
+- Esta instalación no trae `docs/omarchy-shell.md`; se usaron `shell/README.md`, `shell/plugins/README.md` y `panels/audio/Panel.qml`. `omarchy plugin enable` no acepta `--yes` (D11).
+- **Bloqueo:** falta que el dueño pruebe el panel con el mouse (escuchar, elegir, Sorpresa, interruptor, volumen). Después, cerrar la fase en este archivo.
+
 ## 2026-12-07 · Catálogo 3.x
 - Windows 3.1 quedó como única edición 3.x, con TADA al inicio y CHIMES al cierre. Se retiraron `wfw311` y `nt3x`.
 - Se reinstaló Winsounds y se confirmó con `winsounds list` y `winsounds doctor` el catálogo de 20 entradas.
