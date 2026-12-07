@@ -31,6 +31,19 @@ install -D -m 644 "systemd/$unit" "$unit_dir/$unit"
 install -m 644 catalog/catalog.tsv "$data_dir/catalog.tsv"
 [[ -e $config_dir/config ]] || "$program" on
 
+# Plugin de la barra: se reemplaza entero para no dejar archivos viejos.
+plugin_id=fleketbreaker.winsounds
+plugin_dir=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$plugin_id
+if [[ -e $plugin_dir || -L $plugin_dir ]]; then rm -rf -- "$plugin_dir"; fi
+install -D -m 644 -t "$plugin_dir" plugin/manifest.json plugin/BarWidget.qml
+install -D -m 644 -t "$plugin_dir/i18n" plugin/i18n/*.json
+bar_ready=0
+if command -v omarchy-shell >/dev/null && command -v omarchy >/dev/null &&
+    omarchy-shell shell rescanPlugins >/dev/null &&
+    omarchy plugin enable "$plugin_id" --section right >/dev/null; then
+    bar_ready=1
+fi
+
 systemctl --user --root=/ enable "$unit"
 busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager Reload
 busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager "$operation" ss "$unit" replace
@@ -39,3 +52,6 @@ if ! "$program" fetch; then
     exit 1
 fi
 printf 'Winsounds instalado. Para comprobarlo, ejecutá winsounds doctor.\n'
+if (( ! bar_ready )); then
+    printf 'No se pudo agregar el ícono a la barra. Ejecutá:\n  omarchy-shell shell rescanPlugins\n  omarchy plugin enable %s --section right\n' "$plugin_id" >&2
+fi

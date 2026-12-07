@@ -1,0 +1,21 @@
+{
+  "title": "Winsounds",
+  "tooltip": "Winsounds · esta sesión: %1",
+  "tooltip.none": "Winsounds",
+  "session": "Esta sesión: %1",
+  "session.none": "Esta sesión: sin sonido",
+  "toggle.off": "Apagar los sonidos",
+  "toggle.on": "Encender los sonidos",
+  "volume": "Volumen",
+  "surprise": "Sorpresa",
+  "surprise.stop": "Detener",
+  "playing": "Sonando: %1",
+  "random": "Aleatorio",
+  "random.hint": "Una versión distinta en cada inicio",
+  "section.rotation": "En la rotación",
+  "section.fixed": "Solo como versión fija",
+  "play.startup": "Escuchar el inicio",
+  "play.shutdown": "Escuchar el cierre",
+  "stop": "Detener",
+  "error": "No se pudo ejecutar winsounds"
+}

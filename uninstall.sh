@@ -34,6 +34,16 @@ if [[ -f $unit_dir/$unit ]]; then
     busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager Reload
 fi
 
+plugin_id=fleketbreaker.winsounds
+plugin_dir=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$plugin_id
+if [[ -e $plugin_dir || -L $plugin_dir ]]; then
+    if command -v omarchy >/dev/null && ! omarchy plugin disable "$plugin_id" >/dev/null; then
+        printf 'No se pudo quitar el ícono de la barra. Ejecutá: omarchy plugin disable %s\n' "$plugin_id" >&2
+    fi
+    find "$plugin_dir" -depth -delete
+    if command -v omarchy-shell >/dev/null; then omarchy-shell shell rescanPlugins >/dev/null || :; fi
+fi
+
 for path in "$HOME/.local/bin/winsounds" "$HOME/.config/omarchy/hooks/post-boot.d/50-winsounds"; do
     if [[ -e $path || -L $path ]]; then rm -- "$path"; fi
 done

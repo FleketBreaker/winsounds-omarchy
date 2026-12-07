@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "fleketbreaker.winsounds",
+  "name": "Winsounds",
+  "version": "1.0.0",
+  "author": "FleketBreaker",
+  "description": "Historical Windows startup and shutdown sounds: preview, pick a version, volume and on/off",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Winsounds",
+    "description": "Historical Windows startup and shutdown sounds",
+    "category": "Audio",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
