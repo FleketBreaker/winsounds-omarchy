@@ -5,6 +5,12 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 4
+- El reinicio real confirmó el cierre temprano de Workgroups 3.11 y que `ExecStop` evitó repetirlo. Queda solo como edición fija por su asignación histórica sin verificar.
+- La comparación de muestras decodificadas confirmó `owin31.wav = TADA.WAV` y `owfw311.wav = CHIMES.WAV`. Windows 3.1 y NT 3.x ya tenían el orden correcto.
+- Se entregaron instalador, desinstalador y guía. Se comprobó la instalación en la sesión, la conservación de ajustes al reinstalar y la desinstalación con y sin purga en un entorno aislado.
+- El sistema instalado conserva la selección aleatoria sin Workgroups 3.11. El catálogo y los audios locales pasaron `winsounds doctor`.
+
 ## 2026-12-07 · Corrección tras el primer reinicio real
 - El journal anterior registra reinicio a las 15:55:02, desconexión del audio Bluetooth a las 15:55:02.576 y entrada en `ExecStop` a las 15:55:03.520. Winsounds eligió Vista; WirePlumber y PipeWire empezaron a detenerse a las 15:55:04. La salida de audio ya había cambiado cuando se intentó reproducir.
 - La unidad ahora usa el aviso temprano de logind con demora acotada. `ExecStop` queda como respaldo y la unidad registra aviso, detección, versión, salida, volumen, integridad del audio y resultado del reproductor.

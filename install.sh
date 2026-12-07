@@ -1,0 +1,41 @@
+#!/bin/bash
+set -eu
+umask 077
+
+if (( $# != 0 || EUID == 0 )); then
+    printf 'Ejecutá ./install.sh como usuario de Omarchy, sin argumentos ni sudo.\n' >&2
+    exit 1
+fi
+
+for tool in bash install cmp curl sha256sum timeout flock mktemp mv rm systemctl busctl \
+    systemd-inhibit gdbus pw-play pactl wpctl; do
+    command -v "$tool" >/dev/null || { printf 'Falta el comando %s.\n' "$tool" >&2; exit 1; }
+done
+
+if [[ ${BASH_SOURCE[0]} == */* ]]; then cd -- "${BASH_SOURCE[0]%/*}"; fi
+config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/winsounds
+data_dir=${XDG_DATA_HOME:-$HOME/.local/share}/winsounds
+state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/winsounds
+program=$HOME/.local/bin/winsounds
+unit=winsounds-shutdown.service
+unit_dir=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+operation=StartUnit
+if [[ -f $unit_dir/$unit ]] && ! cmp -s "systemd/$unit" "$unit_dir/$unit"; then
+    operation=RestartUnit
+fi
+
+install -d -- "$config_dir" "$data_dir" "$state_dir"
+install -D -m 755 bin/winsounds "$program"
+install -D -m 755 hooks/post-boot.d/50-winsounds "$HOME/.config/omarchy/hooks/post-boot.d/50-winsounds"
+install -D -m 644 "systemd/$unit" "$unit_dir/$unit"
+install -m 644 catalog/catalog.tsv "$data_dir/catalog.tsv"
+[[ -e $config_dir/config ]] || "$program" on
+
+systemctl --user --root=/ enable "$unit"
+busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager Reload
+busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager "$operation" ss "$unit" replace
+if ! "$program" fetch; then
+    printf 'Quedó instalado. Ejecutá winsounds fetch para reintentar las descargas pendientes.\n' >&2
+    exit 1
+fi
+printf 'Winsounds instalado. Para comprobarlo, ejecutá winsounds doctor.\n'
