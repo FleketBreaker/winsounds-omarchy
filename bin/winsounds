@@ -1,0 +1,398 @@
+#!/bin/bash
+
+set -o pipefail
+umask 077
+
+config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/winsounds
+data_dir=${XDG_DATA_HOME:-$HOME/.local/share}/winsounds
+state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/winsounds
+catalog=$data_dir/catalog.tsv
+config=$config_dir/config
+
+enabled=1
+volume=0.7
+mode=random
+fixed_id=
+tiers='rtm beta alt'
+shutdown_fallback=family
+play_on_logout=0
+
+log() { printf 'winsounds: %s\n' "$*" >&2; }
+fail() { log "$*"; exit 1; }
+
+valid_volume() {
+    [[ $1 =~ ^(0?\.[0-9]+|0|1(\.0+)?)$ ]]
+}
+
+read_config() {
+    local key value
+    [[ -r $config ]] || return 0
+    while IFS='=' read -r key value || [[ -n $key ]]; do
+        case $key in
+            ENABLED) [[ $value == [01] ]] && enabled=$value ;;
+            VOLUME) valid_volume "$value" && volume=$value ;;
+            MODE) [[ $value == random || $value == fixed ]] && mode=$value ;;
+            FIXED_ID) fixed_id=$value ;;
+            TIERS) tiers=${value#\"}; tiers=${tiers%\"} ;;
+            SHUTDOWN_FALLBACK) [[ $value == family || $value == silent ]] && shutdown_fallback=$value ;;
+            PLAY_ON_LOGOUT) [[ $value == [01] ]] && play_on_logout=$value ;;
+        esac
+    done < "$config"
+}
+
+write_atomic() {
+    local destination=$1 temporary
+    temporary=$(mktemp "${destination}.XXXXXX") || return 1
+    if printf '%s\n' "${@:2}" > "$temporary" && mv -fT -- "$temporary" "$destination"; then
+        return 0
+    fi
+    rm -f -- "$temporary"
+    return 1
+}
+
+change_config() (
+    mkdir -p -- "$config_dir" || exit 1
+    exec 9>"$config_dir/.lock" || exit 1
+    flock -x 9 || exit 1
+    read_config
+    case $1 in
+        on) enabled=1 ;;
+        off) enabled=0 ;;
+        volume) volume=$2 ;;
+        set)
+            if [[ $2 == random ]]; then
+                mode=random
+                fixed_id=
+            else
+                mode=fixed
+                fixed_id=$2
+            fi
+            ;;
+    esac
+    write_atomic "$config" "ENABLED=$enabled" "VOLUME=$volume" "MODE=$mode" \
+        "FIXED_ID=$fixed_id" "TIERS=\"$tiers\"" "SHUTDOWN_FALLBACK=$shutdown_fallback" \
+        "PLAY_ON_LOGOUT=$play_on_logout"
+)
+
+declare -a ids=()
+declare -A names=() kind=() statuses=() filenames=() hashes=() urls=() provenance=()
+
+load_catalog() {
+    local line header id name year build tier start start_origin stop stop_origin sources start_hash stop_hash status notes field
+    [[ -r $catalog ]] || return 1
+    {
+        IFS= read -r header || return 1
+        [[ $header == $'id\tnombre\taño\tbuild\ttier\tstartup_file\tstartup_provenance\tshutdown_file\tshutdown_provenance\tsource_urls\tsha256_startup\tsha256_shutdown\tstatus\tnotas' ]] || return 1
+        while IFS= read -r line || [[ -n $line ]]; do
+            IFS=$'\x1f' read -r id name year build tier start start_origin stop stop_origin sources start_hash stop_hash status notes <<< "${line//$'\t'/$'\x1f'}"
+            [[ $id =~ ^[a-z0-9][a-z0-9-]*$ && -z ${names[$id]+present} && -n $name ]] || return 1
+            [[ $status == ok || $status == partial || $status == not_found ]] || return 1
+            for field in "$start" "$stop"; do
+                [[ -z $field || ( $field == *.wav || $field == *.WAV ) && $field != */* ]] || return 1
+            done
+            [[ -z $start && -z $start_hash || -n $start && $start_hash =~ ^[a-f0-9]{64}$ ]] || return 1
+            [[ -z $stop && -z $stop_hash || -n $stop && $stop_hash =~ ^[a-f0-9]{64}$ ]] || return 1
+            ids+=("$id")
+            names[$id]=$name
+            kind[$id]=$tier
+            statuses[$id]=$status
+            filenames[$id:startup]=$start
+            filenames[$id:shutdown]=$stop
+            provenance[$id:shutdown]=$stop_origin
+            hashes[$id:startup]=$start_hash
+            hashes[$id:shutdown]=$stop_hash
+            urls[$id]=$sources
+        done
+    } < "$catalog"
+    (( ${#ids[@]} > 0 ))
+}
+
+known_id() {
+    [[ $1 =~ ^[a-z0-9][a-z0-9-]*$ && -n ${names[$1]+present} ]]
+}
+
+asset_path() {
+    printf '%s/sounds/%s/%s' "$data_dir" "${1%:*}" "${filenames[$1]}"
+}
+
+matches_hash() {
+    local digest
+    [[ -f $1 && -r $1 && -n $2 ]] || return 1
+    digest=$(sha256sum < "$1") || return 1
+    [[ ${digest%% *} == "$2" ]]
+}
+
+valid_asset() {
+    [[ -n ${filenames[$1]-} ]] && matches_hash "$(asset_path "$1")" "${hashes[$1]}"
+}
+
+read_state() {
+    local value=
+    if [[ -r $state_dir/$1 ]]; then
+        IFS= read -r value < "$state_dir/$1" || :
+    fi
+    printf '%s' "$value"
+}
+
+select_startup() {
+    local last id
+    local -a candidates=() alternatives=()
+    if [[ $mode == fixed ]]; then
+        known_id "$fixed_id" && valid_asset "$fixed_id:startup" || return 1
+        selected=$fixed_id
+        return
+    fi
+    last=$(read_state "$1")
+    for id in "${ids[@]}"; do
+        case $id in vista-glass|vista-pearl|vista-tinker) continue ;; esac
+        if [[ " $tiers " == *" ${kind[$id]} "* ]] && valid_asset "$id:startup"; then
+            candidates+=("$id")
+            [[ $id == "$last" ]] || alternatives+=("$id")
+        fi
+    done
+    (( ${#candidates[@]} > 0 )) || return 1
+    if (( ${#alternatives[@]} > 0 )); then
+        candidates=("${alternatives[@]}")
+    fi
+    selected=${candidates[RANDOM % ${#candidates[@]}]}
+}
+
+play() {
+    local key=$1 limit=$2 path
+    valid_asset "$key" || { log "archivo ausente o corrupto: $key"; return 1; }
+    path=$(asset_path "$key")
+    command -v pw-play >/dev/null || { log 'pw-play no disponible'; return 1; }
+    timeout --kill-after=1s "$limit" pw-play --volume="$volume" "$path" || {
+        log "reproducción fallida o interrumpida: $key"
+        return 1
+    }
+}
+
+startup() {
+    local selected last_key=last
+    [[ $enabled == 1 ]] || return 0
+    [[ ${1-} != --dry-run ]] || last_key=last-dry-run
+    if ! select_startup "$last_key"; then log 'sin audio de inicio disponible'; return 0; fi
+    if ! write_atomic "$state_dir/$last_key" "$selected"; then
+        log 'no se pudo guardar la última versión seleccionada'
+        return 0
+    fi
+    if [[ ${1-} == --dry-run ]]; then
+        printf '%s\n' "$selected"
+    elif write_atomic "$state_dir/current" "$selected"; then
+        (play "$selected:startup" 20s || :) 9>&- </dev/null >/dev/null &
+    else
+        log 'no se pudo guardar la versión de la sesión'
+    fi
+}
+
+family() {
+    case $1 in
+        win31|wfw311) printf classic ;;
+        win95|win98|winme|plus98-*) printf consumer ;;
+        nt3x|nt4|nt5|win2000*|neptune|whistler|winxp|xp-*) printf nt ;;
+        vista*|win7|longhorn) printf vista ;;
+    esac
+}
+
+authentic_shutdown() {
+    [[ ${provenance[$1:shutdown]} == original || ${provenance[$1:shutdown]} == reused:* && $1 != winme ]] &&
+        valid_asset "$1:shutdown"
+}
+
+nearest_shutdown() {
+    local id=$1 group index current_index=0 distance best_distance=${#ids[@]} candidate
+    group=$(family "$id")
+    [[ -n $group ]] || return 1
+    for index in "${!ids[@]}"; do
+        [[ ${ids[index]} == "$id" ]] && current_index=$index
+    done
+    for index in "${!ids[@]}"; do
+        candidate=${ids[index]}
+        [[ $candidate != "$id" && ${kind[$candidate]} != alt && $(family "$candidate") == "$group" ]] || continue
+        distance=$((index - current_index))
+        (( distance < 0 )) && distance=$((-distance))
+        if (( distance < best_distance )) && authentic_shutdown "$candidate"; then
+            best_distance=$distance
+            substitute=$candidate
+        fi
+    done
+    [[ -n $substitute ]]
+}
+
+power_job() {
+    local number unit rest
+    while read -r number unit rest; do
+        case $unit in poweroff.target|reboot.target|halt.target) return 0 ;; esac
+    done < <(timeout 1s systemctl --no-pager --no-legend list-jobs 2>/dev/null)
+    return 1
+}
+
+shutdown() {
+    local id substitute= logout=0
+    [[ $enabled == 1 ]] || return 0
+    if [[ ${WINSOUNDS_FORCE:-0} != 1 ]] && ! power_job; then
+        [[ $play_on_logout == 1 ]] || return 0
+        logout=1
+    fi
+    id=$(read_state current)
+    [[ -n $id ]] || id=$(read_state last)
+    [[ -n $id ]] || return 0
+    if ! known_id "$id"; then log "versión de sesión desconocida: $id"; return 0; fi
+    if authentic_shutdown "$id" || { (( logout )) && valid_asset "$id:shutdown"; }; then
+        log "cierre de sesión seleccionada: $id"
+        play "$id:shutdown" 5s || :
+    elif [[ $shutdown_fallback == family ]] && nearest_shutdown "$id"; then
+        log "cierre de $id sustituido por $substitute"
+        play "$substitute:shutdown" 5s || :
+    else
+        log "sin audio de apagado válido para $id"
+    fi
+}
+
+fetch_asset() (
+    local key=$1 path temporary url encoded filename
+    local -a sources
+    valid_asset "$key" && exit 0
+    path=$(asset_path "$key")
+    mkdir -p -- "${path%/*}" || exit 1
+    temporary=$(mktemp "${path}.XXXXXX") || exit 1
+    trap 'rm -f -- "$temporary"' EXIT
+    filename=${filenames[$key]}
+    # El catálogo usa URL codificadas y los WAV nunca incluyen otros caracteres reservados.
+    encoded=${filename// /%20}
+    encoded=${encoded//\(/%28}
+    encoded=${encoded//\)/%29}
+    IFS=';' read -ra sources <<< "${urls[${key%:*}]}"
+    for url in "${sources[@]}"; do
+        [[ $url == https://* && ${url##*/} == "$encoded" ]] || continue
+        if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --connect-timeout 10 --max-time 30 --output "$temporary" -- "$url" &&
+            matches_hash "$temporary" "${hashes[$key]}" && mv -fT -- "$temporary" "$path"; then
+            printf '%s\n' "$key"
+            exit 0
+        fi
+    done
+    log "descarga no verificada: $key"
+    exit 1
+)
+
+fetch() {
+    local id event failed=0
+    local -a pids=()
+    command -v curl >/dev/null || fail 'curl no disponible'
+    for id in "${ids[@]}"; do
+        [[ -z ${1-} || $id == "$1" ]] || continue
+        for event in startup shutdown; do
+            [[ -n ${filenames[$id:$event]} ]] || continue
+            fetch_asset "$id:$event" &
+            pids+=("$!")
+            if (( ${#pids[@]} >= 4 )); then
+                wait "${pids[0]}" || failed=1
+                pids=("${pids[@]:1}")
+            fi
+        done
+    done
+    for id in "${pids[@]}"; do wait "$id" || failed=1; done
+    return "$failed"
+}
+
+doctor() {
+    local tool id event failed=0 path
+    for tool in pw-play curl sha256sum timeout; do
+        if command -v "$tool"; then :; else log "falta $tool"; failed=1; fi
+    done
+    printf 'Catálogo válido: %s (%s entradas)\n' "$catalog" "${#ids[@]}"
+    for path in "$config_dir" "$data_dir" "$state_dir"; do
+        if [[ -d $path && -r $path && -w $path && -x $path ]]; then
+            printf 'Permisos correctos: %s\n' "$path"
+        else
+            log "permisos insuficientes: $path"; failed=1
+        fi
+    done
+    for id in "${ids[@]}"; do
+        for event in startup shutdown; do
+            [[ -n ${filenames[$id:$event]} ]] || continue
+            if valid_asset "$id:$event"; then
+                printf 'SHA-256 correcto: %s:%s\n' "$id" "$event"
+            else
+                log "archivo ausente o corrupto: $id:$event"; failed=1
+            fi
+        done
+    done
+    path=$HOME/.config/omarchy/hooks/post-boot.d/50-winsounds
+    if [[ -x $path ]]; then printf 'Hook instalado: %s\n' "$path"
+    else log "falta el hook: $path"; failed=1; fi
+    if systemctl --user --root=/ is-enabled --quiet winsounds-shutdown.service; then
+        printf 'Servicio habilitado\n'
+    else log 'servicio sin habilitar'; failed=1; fi
+    if systemctl --user is-active --quiet winsounds-shutdown.service 2>/dev/null ||
+        [[ $(busctl --user get-property org.freedesktop.systemd1 \
+            /org/freedesktop/systemd1/unit/winsounds_2dshutdown_2eservice \
+            org.freedesktop.systemd1.Unit ActiveState 2>/dev/null) == 's "active"' ]]; then
+        printf 'Servicio activo\n'
+    else log 'servicio inactivo o bus de usuario no disponible'; failed=1; fi
+    return "$failed"
+}
+
+usage() {
+    printf '%s\n' 'Uso: winsounds startup [--dry-run] | shutdown | list | preview ID [startup|shutdown]' \
+        '     winsounds set random|ID | on | off | volume 0-1 | status | fetch [ID] | doctor'
+}
+
+command=${1:-help}
+(( $# == 0 )) || shift
+case $command in
+    help|-h|--help) usage; exit 0 ;;
+    startup|shutdown|list|preview|set|fetch|doctor)
+        if ! load_catalog; then
+            log "catálogo ausente o inválido: $catalog"
+            case $command in startup|shutdown) exit 0 ;; *) exit 1 ;; esac
+        fi ;;
+    on|off|volume|status) ;;
+    *) usage >&2; exit 2 ;;
+esac
+read_config
+
+case $command in
+    startup)
+        [[ $# == 0 || ( $# == 1 && $1 == --dry-run ) ]] || fail 'uso: startup [--dry-run]'
+        mkdir -p -- "$state_dir" || { log 'no se pudo crear el directorio de estado'; exit 0; }
+        { flock -x 9 && startup "$@"; } 9>"$state_dir/.lock" || log 'no se pudo bloquear el estado'
+        ;;
+    shutdown)
+        (( $# == 0 )) || fail 'uso: shutdown'
+        shutdown ;;
+    list)
+        (( $# == 0 )) || fail 'uso: list'
+        for id in "${ids[@]}"; do
+            printf '%s\t%s\t%s\t%s\n' "$id" "${names[$id]}" "${kind[$id]}" "${statuses[$id]}"
+        done ;;
+    preview)
+        [[ $# -ge 1 && $# -le 2 ]] && known_id "$1" || fail 'uso: preview ID [startup|shutdown]'
+        event=${2:-startup}
+        [[ $event == startup || $event == shutdown ]] || fail 'evento inválido'
+        play "$1:$event" 20s ;;
+    set)
+        [[ $# == 1 ]] || fail 'uso: set random|ID'
+        if [[ $1 != random ]]; then
+            known_id "$1" && [[ -n ${filenames[$1:startup]} ]] || fail 'versión sin sonido de inicio catalogado'
+        fi
+        change_config set "$1" ;;
+    volume)
+        [[ $# == 1 ]] && valid_volume "$1" || fail 'volumen esperado entre 0 y 1'
+        change_config volume "$1" ;;
+    on|off)
+        (( $# == 0 )) || fail "uso: $command"
+        change_config "$command" ;;
+    status)
+        (( $# == 0 )) || fail 'uso: status'
+        printf 'Habilitado: %s\nVolumen: %s\nModo: %s\nVersión fija: %s\nSesión: %s\nÚltima: %s\n' \
+            "$enabled" "$volume" "$mode" "${fixed_id:--}" "$(read_state current)" "$(read_state last)" ;;
+    fetch)
+        [[ $# == 0 ]] || { [[ $# == 1 ]] && known_id "$1"; } || fail 'uso: fetch [ID]'
+        fetch "$@" ;;
+    doctor)
+        (( $# == 0 )) || fail 'uso: doctor'
+        doctor ;;
+esac

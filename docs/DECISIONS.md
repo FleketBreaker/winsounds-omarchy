@@ -9,7 +9,7 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 
 ## D2 · Apagado vía servicio de usuario systemd con `ExecStop`
 - **Qué:** `winsounds-shutdown.service`, ordenado `After=` PipeWire/WirePlumber para que se detenga antes que el audio.
-- **Por qué:** cubre el menú, la terminal y el botón de encendido (apagado ordenado) sin tocar archivos de Omarchy.
+- **Por qué:** busca cubrir los apagados ordenados desde el menú, la terminal y el botón de encendido sin tocar archivos de Omarchy. El resultado durante un apagado real queda pendiente de validación.
 - **Descartado:** parchear `omarchy-menu` / wrappers en el PATH (enfoque de techheart.life): viola la regla 1 y no cubre apagados fuera del menú.
 - **Se reabre si:** en un apagado real PipeWire ya no está disponible cuando corre `ExecStop`.
 
@@ -28,3 +28,7 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 ## D6 · Esquemas de Vista solo por selección fija
 - **Qué:** Glass, Pearl y Tinker usan el inicio de Vista (`fallback:vista`) y su propio cierre cuando se eligen como versión fija.
 - **Por qué:** permite escuchar cada esquema sin añadir tres apariciones del mismo arranque a la rotación aleatoria.
+
+## D7 · Cierre auténtico y simulación
+- **Qué:** en apagados se busca primero el cierre de la sesión y luego un cierre auténtico de la familia si se habilitó esa sustitución. Los sonidos catalogados como Logoff, incluido el de Me reutilizado de 2000, se usan para cierre de sesión solo con `PLAY_ON_LOGOUT=1`. El modo `startup --dry-run` guarda su última selección aparte.
+- **Por qué:** evita usar por defecto un Logoff como apagado y permite comprobar la rotación sin cambiar la sesión cuyo sonido se debe reproducir al salir.

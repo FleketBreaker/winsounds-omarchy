@@ -5,6 +5,17 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Fase 3
+- Pasaron `bash -n`, la verificación de la unidad y `winsounds doctor`. Se reprodujeron los 34 WAV de las 17 ediciones `ok` en PipeWire, con volumen cero en las pruebas masivas.
+- El dispatcher de Omarchy guardó la sesión. El cierre forzado y `ExecStop` usaron esa versión, con PipeWire disponible. La unidad quedó habilitada y activa.
+- Pasaron 20 selecciones sin repeticiones consecutivas, los tres esquemas de Vista en modo fijo y las pruebas de archivo corrupto, reparación, silencio y sustitución.
+- En el próximo apagado o reinicio habitual, escuchá si suena el cierre de la versión elegida. Tras volver, consultá `journalctl --user -b -1 -u winsounds-shutdown.service` para confirmar la reproducción. Las pruebas de esta fase no verifican la detección ni el orden real de apagado.
+- Siguiente: Fase 4, instalador, desinstalador y guía de uso.
+
+## 2026-12-07 · Fase 2
+- Con el catálogo aprobado en `379fc94`, se instalaron el comando, el hook oficial `post-boot`, la unidad de cierre y el catálogo con descargas verificadas.
+- La configuración queda habilitada, con selección aleatoria y volumen 0,7. Los tres esquemas de Vista se mantienen disponibles en modo fijo.
+
 ## 2026-12-07 · Fase 1, revisión
 - Se unificó Windows 98 y 98 SE con `o98.wav`. El clic de navegación `START.WAV` dura 46 ms.
 - Windows Me reutiliza el audio de Windows 2000 RTM. Se documentó el recurso de arranque de Windows 7 dentro de `imageres.dll` y su atribución a la melodía de Vista.
