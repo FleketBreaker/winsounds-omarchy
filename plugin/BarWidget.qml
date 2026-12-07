@@ -272,31 +272,71 @@ BarWidget {
           width: scrollArea.availableWidth
           spacing: Style.space(14)
 
-          PanelHero {
+          // Encabezado como PanelHero, pero la sesión puede ocupar dos líneas.
+          Item {
             id: hero
             width: parent.width
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            iconOpacity: root.soundsOn ? 1.0 : 0.5
-            title: strings.t("title")
-            meta: root.sessionId !== "" ? strings.t("session").arg(root.sessionName) : strings.t("session.none")
-            iconComponent: Text {
+            implicitHeight: Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, powerSwitch.implicitHeight)
+
+            Text {
+              id: heroIcon
               textFormat: Text.PlainText
               text: "\u{F0570}"
               color: root.foreground
+              opacity: root.soundsOn ? 1.0 : 0.5
               font.family: root.fontFamily
               font.pixelSize: Style.font.display
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
             }
-            trailingControl: ToggleSwitch {
+
+            ToggleSwitch {
               id: powerSwitch
               checked: root.soundsOn
               foreground: root.foreground
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
               onToggled: root.setSoundsOn(!root.soundsOn)
 
               PanelToolTip {
                 visible: powerSwitch.containsMouse
                 text: root.soundsOn ? strings.t("toggle.off") : strings.t("toggle.on")
                 fontFamily: root.fontFamily
+              }
+            }
+
+            Column {
+              id: heroLabels
+              anchors.left: heroIcon.right
+              anchors.leftMargin: Style.heroTitleInset(heroIcon.width)
+              anchors.right: parent.right
+              anchors.rightMargin: powerSwitch.width + Style.space(12)
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(2)
+
+              Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: strings.t("title")
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.title
+                font.bold: true
+                elide: Text.ElideRight
+              }
+
+              Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: (root.sessionId !== "" ? strings.t("session").arg(root.sessionName) : strings.t("session.none")).toUpperCase()
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+                font.bold: true
+                font.letterSpacing: 1.2
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
               }
             }
           }
@@ -370,8 +410,10 @@ BarWidget {
             width: parent.width
             spacing: Style.space(6)
 
+            // El borde queda dentro del recorte del panel, alineado con los separadores.
             Button {
-              width: parent.width
+              x: Math.max(Style.spacing.hairline, Style.normalBorderWidth)
+              width: parent.width - 2 * x
               bordered: true
               selected: root.playingKey === "surprise"
               foreground: root.foreground
@@ -392,7 +434,7 @@ BarWidget {
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
-              elide: Text.ElideRight
+              wrapMode: Text.WordWrap
             }
           }
 
@@ -531,7 +573,7 @@ BarWidget {
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
           font.bold: row.isActive
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
         }
 
         Text {
@@ -542,7 +584,7 @@ BarWidget {
           color: root.dim
           font.family: root.fontFamily
           font.pixelSize: Style.font.caption
-          elide: Text.ElideRight
+          wrapMode: Text.WordWrap
         }
       }
 
