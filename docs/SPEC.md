@@ -48,8 +48,8 @@ Lógica:
 
 Integración:
 - Inicio: `~/.config/omarchy/hooks/post-boot.d/50-winsounds` que llame a `winsounds startup` (adaptar a lo confirmado en la Fase 0). Si el hook no existiera en la versión instalada, usar `exec-once` en un archivo de configuración de Hyprland del usuario y documentarlo.
-- Apagado: servicio de usuario `~/.config/systemd/user/winsounds-shutdown.service` con `Type=oneshot`, `RemainAfterExit=yes`, `ExecStart=/bin/true`, `ExecStop=%h/.local/bin/winsounds shutdown`, `After=pipewire.service pipewire-pulse.service wireplumber.service` (para que se detenga ANTES que el audio), `TimeoutStopSec=10`, `WantedBy=graphical-session.target` (o el target que corresponda según la Fase 0).
-- En `shutdown`, distinguir apagado o reinicio de un simple logout consultando `systemctl list-jobs` (poweroff/reboot/halt.target). En logout solo suena si `PLAY_ON_LOGOUT=1`. Aceptar `WINSOUNDS_FORCE=1` para saltar este chequeo durante las pruebas.
+- Apagado: `winsounds-shutdown.service` escucha `PrepareForShutdown` con una demora acotada de logind. Reproduce mientras la salida de audio sigue disponible y libera la demora al terminar. Se mantiene vinculado a `graphical-session.target` y ordenado después de PipeWire/WirePlumber.
+- `ExecStop` queda como respaldo. Si ya se reprodujo el cierre temprano, omite el duplicado. En otros casos comprueba `systemctl list-jobs` (poweroff/reboot/halt.target); en logout solo suena si `PLAY_ON_LOGOUT=1`. `WINSOUNDS_FORCE=1` permite probar el cierre sin apagar.
 
 ## Fase 3 — Validación (sin apagar el equipo)
 - `shellcheck` si está disponible; si no, `bash -n`.

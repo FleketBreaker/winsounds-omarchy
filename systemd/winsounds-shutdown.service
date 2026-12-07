@@ -1,12 +1,13 @@
 [Unit]
-Description=Windows sounds on session stop
+Description=Windows sounds before power-off or reboot
 PartOf=graphical-session.target
 After=pipewire.service pipewire-pulse.service wireplumber.service
 
 [Service]
-Type=oneshot
+Type=exec
 RemainAfterExit=yes
-ExecStart=/bin/true
+RuntimeDirectory=winsounds
+ExecStart=-/usr/bin/systemd-inhibit --what=shutdown --mode=delay --who=Winsounds "--why=Play the session sound before audio devices stop" %h/.local/bin/winsounds watch-shutdown
 ExecStop=%h/.local/bin/winsounds shutdown
 TimeoutStopSec=10s
 

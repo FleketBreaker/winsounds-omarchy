@@ -162,10 +162,18 @@ play() {
     valid_asset "$key" || { log "archivo ausente o corrupto: $key"; return 1; }
     path=$(asset_path "$key")
     command -v pw-play >/dev/null || { log 'pw-play no disponible'; return 1; }
-    timeout --kill-after=1s "$limit" pw-play --volume="$volume" "$path" || {
-        log "reproducción fallida o interrumpida: $key"
+    local result=0
+    if [[ $key == *:shutdown ]]; then
+        log "reproducción: archivo=${path##*/}, SHA-256 válido, volumen=$volume, límite=$limit más 1s"
+    fi
+    timeout --kill-after=1s "$limit" pw-play --volume="$volume" "$path" || result=$?
+    if (( result != 0 )); then
+        log "reproducción fallida o interrumpida: $key (código=$result)"
         return 1
-    }
+    fi
+    if [[ $key == *:shutdown ]]; then
+        log "pw-play terminó con código 0: $key"
+    fi
 }
 
 startup() {
@@ -221,34 +229,113 @@ nearest_shutdown() {
 }
 
 power_job() {
-    local number unit rest
+    local number unit rest jobs
+    if ! jobs=$(timeout 1s systemctl --no-pager --no-legend list-jobs 2>&1); then
+        log "consulta de trabajos del sistema fallida: $jobs"
+        return 1
+    fi
     while read -r number unit rest; do
-        case $unit in poweroff.target|reboot.target|halt.target) return 0 ;; esac
-    done < <(timeout 1s systemctl --no-pager --no-legend list-jobs 2>/dev/null)
+        case $unit in poweroff.target|reboot.target|halt.target)
+            log "trabajo del sistema detectado: $unit"
+            return 0 ;;
+        esac
+    done <<< "$jobs"
+    log 'sin trabajo de apagado o reinicio en el sistema'
     return 1
 }
 
-shutdown() {
-    local id substitute= logout=0
-    [[ $enabled == 1 ]] || return 0
-    if [[ ${WINSOUNDS_FORCE:-0} != 1 ]] && ! power_job; then
-        [[ $play_on_logout == 1 ]] || return 0
-        logout=1
-    fi
-    id=$(read_state current)
-    [[ -n $id ]] || id=$(read_state last)
-    [[ -n $id ]] || return 0
-    if ! known_id "$id"; then log "versión de sesión desconocida: $id"; return 0; fi
-    if authentic_shutdown "$id" || { (( logout )) && valid_asset "$id:shutdown"; }; then
-        log "cierre de sesión seleccionada: $id"
-        play "$id:shutdown" 5s || :
-    elif [[ $shutdown_fallback == family ]] && nearest_shutdown "$id"; then
-        log "cierre de $id sustituido por $substitute"
-        play "$substitute:shutdown" 5s || :
+log_audio_route() {
+    local route sinks output_volume
+    if route=$(timeout 0.5s pactl get-default-sink 2>&1); then
+        log "salida de audio predeterminada: $route"
     else
-        log "sin audio de apagado válido para $id"
+        log "salida de audio predeterminada no disponible: $route"
+    fi
+    if sinks=$(timeout 0.5s pactl list short sinks 2>&1); then
+        log "salidas disponibles: ${sinks//$'\n'/; }"
+    else
+        log "no se pudieron listar las salidas: $sinks"
+    fi
+    if output_volume=$(timeout 0.5s wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>&1); then
+        log "volumen de la salida: $output_volume"
+    else
+        log "no se pudo consultar el volumen de la salida: $output_volume"
     fi
 }
+
+shutdown() {
+    local trigger=${1:-exec-stop} id substitute= logout=0
+    local marker=${RUNTIME_DIRECTORY:+$RUNTIME_DIRECTORY/early-played}
+    log "inicio del cierre: vía=$trigger, habilitado=$enabled, cierre de sesión=$play_on_logout, sustitución=$shutdown_fallback"
+    [[ $enabled == 1 ]] || { log 'cierre omitido: sonidos deshabilitados'; return 0; }
+    if [[ $trigger == logind ]]; then
+        log 'apagado o reinicio confirmado por PrepareForShutdown'
+    elif [[ ${WINSOUNDS_FORCE:-0} == 1 ]]; then
+        log 'prueba forzada de cierre'
+    elif [[ -n $marker && -f $marker ]]; then
+        log 'cierre ya reproducido antes de detener los servicios'
+        return 0
+    elif ! power_job; then
+        [[ $play_on_logout == 1 ]] || { log 'cierre de sesión sin reproducción'; return 0; }
+        logout=1
+    fi
+
+    id=$(read_state current)
+    if [[ -n $id ]]; then
+        log "sesión actual: $id"
+    else
+        id=$(read_state last)
+        log "sesión actual sin registrar; última selección: ${id:-(ninguna)}"
+    fi
+    [[ -n $id ]] || return 0
+    if ! known_id "$id"; then log "versión de sesión desconocida: $id"; return 0; fi
+    log "procedencia del cierre de $id: ${provenance[$id:shutdown]}"
+    if authentic_shutdown "$id" || { (( logout )) && valid_asset "$id:shutdown"; }; then
+        log "cierre seleccionado: $id"
+    elif [[ $shutdown_fallback == family ]] && nearest_shutdown "$id"; then
+        log "cierre de $id sustituido por $substitute"
+        id=$substitute
+    else
+        log "sin audio de apagado válido para $id"
+        return 0
+    fi
+
+    log_audio_route
+    if play "$id:shutdown" 5s && [[ $trigger == logind && -n $marker ]]; then
+        write_atomic "$marker" "$id" || log 'no se pudo guardar la confirmación del cierre temprano'
+    fi
+    return 0
+}
+
+watch_shutdown() (
+    local line monitor_pid monitor_fd
+    export LC_ALL=C
+    exec {monitor_fd}< <(exec gdbus monitor --system --dest org.freedesktop.login1 \
+        --object-path /org/freedesktop/login1)
+    monitor_pid=$!
+    trap 'kill "$monitor_pid" 2>/dev/null || :' EXIT
+    trap 'exit 0' TERM INT
+    log 'esperando PrepareForShutdown con la demora de logind activa'
+    # La propiedad cubre un aviso emitido mientras se establecía la suscripción.
+    if [[ $(timeout 1s busctl --system get-property org.freedesktop.login1 \
+        /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForShutdown) != 'b true' ]]; then
+        while IFS= read -r line <&"$monitor_fd"; do
+            [[ $line == *'org.freedesktop.login1.Manager.PrepareForShutdown (true,)' ]] && break
+        done
+        if [[ $line != *'org.freedesktop.login1.Manager.PrepareForShutdown (true,)' ]]; then
+            log 'monitor de logind cerrado sin aviso; queda disponible ExecStop'
+            return 1
+        fi
+    fi
+    log 'aviso de logind recibido; la salida de audio se consulta antes de detener los servicios'
+    if load_catalog; then
+        read_config
+        shutdown logind
+    else
+        log "catálogo ausente o inválido: $catalog"
+    fi
+    log 'fin de la reproducción temprana; se libera la demora del apagado'
+)
 
 fetch_asset() (
     local key=$1 path temporary url encoded filename
@@ -299,7 +386,7 @@ fetch() {
 
 doctor() {
     local tool id event failed=0 path
-    for tool in pw-play curl sha256sum timeout; do
+    for tool in pw-play curl sha256sum timeout gdbus busctl systemd-inhibit pactl wpctl; do
         if command -v "$tool"; then :; else log "falta $tool"; failed=1; fi
     done
     printf 'Catálogo válido: %s (%s entradas)\n' "$catalog" "${#ids[@]}"
@@ -349,7 +436,7 @@ case $command in
             log "catálogo ausente o inválido: $catalog"
             case $command in startup|shutdown) exit 0 ;; *) exit 1 ;; esac
         fi ;;
-    on|off|volume|status) ;;
+    watch-shutdown|on|off|volume|status) ;;
     *) usage >&2; exit 2 ;;
 esac
 read_config
@@ -360,6 +447,9 @@ case $command in
         mkdir -p -- "$state_dir" || { log 'no se pudo crear el directorio de estado'; exit 0; }
         { flock -x 9 && startup "$@"; } 9>"$state_dir/.lock" || log 'no se pudo bloquear el estado'
         ;;
+    watch-shutdown)
+        (( $# == 0 )) || fail 'uso interno: watch-shutdown'
+        watch_shutdown ;;
     shutdown)
         (( $# == 0 )) || fail 'uso: shutdown'
         shutdown ;;

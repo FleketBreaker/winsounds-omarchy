@@ -7,7 +7,7 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 - **Por qué:** es el mecanismo oficial, vive en `~/.config` y sobrevive a `omarchy update`.
 - **Se reabre si:** la Fase 0 muestra que el evento no existe en la versión instalada (en ese caso, `exec-once` en un archivo de configuración de Hyprland del usuario).
 
-## D2 · Apagado vía servicio de usuario systemd con `ExecStop`
+## D2 · Apagado vía servicio de usuario systemd con `ExecStop` (respaldo desde D8)
 - **Qué:** `winsounds-shutdown.service`, ordenado `After=` PipeWire/WirePlumber para que se detenga antes que el audio.
 - **Por qué:** busca cubrir los apagados ordenados desde el menú, la terminal y el botón de encendido sin tocar archivos de Omarchy. El resultado durante un apagado real queda pendiente de validación.
 - **Descartado:** parchear `omarchy-menu` / wrappers en el PATH (enfoque de techheart.life): viola la regla 1 y no cubre apagados fuera del menú.
@@ -32,3 +32,7 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 ## D7 · Cierre auténtico y simulación
 - **Qué:** en apagados se busca primero el cierre de la sesión y luego un cierre auténtico de la familia si se habilitó esa sustitución. Los sonidos catalogados como Logoff, incluido el de Me reutilizado de 2000, se usan para cierre de sesión solo con `PLAY_ON_LOGOUT=1`. El modo `startup --dry-run` guarda su última selección aparte.
 - **Por qué:** evita usar por defecto un Logoff como apagado y permite comprobar la rotación sin cambiar la sesión cuyo sonido se debe reproducir al salir.
+
+## D8 · Aviso temprano de logind
+- **Qué:** el servicio de usuario escucha `PrepareForShutdown` con un inhibidor de demora de logind y reproduce antes de que se detengan los servicios del sistema. Libera la demora al terminar. Un marcador temporal evita repetir una reproducción completada en `ExecStop`.
+- **Por qué:** en el primer reinicio Bluetooth se desconectó antes de `ExecStop`, aunque los procesos de PipeWire y WirePlumber seguían activos. El orden entre unidades del usuario no protege una salida que depende de un servicio del sistema.

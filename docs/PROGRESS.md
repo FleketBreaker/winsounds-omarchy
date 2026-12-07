@@ -5,6 +5,11 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Corrección tras el primer reinicio real
+- El journal anterior registra reinicio a las 15:55:02, desconexión del audio Bluetooth a las 15:55:02.576 y entrada en `ExecStop` a las 15:55:03.520. Winsounds eligió Vista; WirePlumber y PipeWire empezaron a detenerse a las 15:55:04. La salida de audio ya había cambiado cuando se intentó reproducir.
+- La unidad ahora usa el aviso temprano de logind con demora acotada. `ExecStop` queda como respaldo y la unidad registra aviso, detección, versión, salida, volumen, integridad del audio y resultado del reproductor.
+- Se verificaron la unidad, la demora activa, la reacción a un aviso simulado con reproducción de PipeWire y la supresión del duplicado en `ExecStop`. Pendiente: segundo reinicio real desde el menú y lectura de `journalctl --user -b -1 -u winsounds-shutdown.service`.
+
 ## 2026-12-07 · Fase 3
 - Pasaron `bash -n`, la verificación de la unidad y `winsounds doctor`. Se reprodujeron los 34 WAV de las 17 ediciones `ok` en PipeWire, con volumen cero en las pruebas masivas.
 - El dispatcher de Omarchy guardó la sesión. El cierre forzado y `ExecStop` usaron esa versión, con PipeWire disponible. La unidad quedó habilitada y activa.
