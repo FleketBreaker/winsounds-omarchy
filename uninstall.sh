@@ -2,12 +2,12 @@
 set -eu
 
 if (( EUID == 0 || $# > 1 )) || [[ ${1-} != '' && ${1-} != --purge ]]; then
-    printf 'Ejecutá ./uninstall.sh [--purge] como usuario de Omarchy, sin sudo.\n' >&2
+    printf 'Run ./uninstall.sh [--purge] as your Omarchy user, without sudo.\n' >&2
     exit 1
 fi
 
 for tool in systemctl busctl sleep rm find; do
-    command -v "$tool" >/dev/null || { printf 'Falta el comando %s.\n' "$tool" >&2; exit 1; }
+    command -v "$tool" >/dev/null || { printf 'Missing command: %s\n' "$tool" >&2; exit 1; }
 done
 
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/winsounds
@@ -26,7 +26,7 @@ if [[ -f $unit_dir/$unit ]]; then
         sleep 1
     done
     if [[ -n $active && $active != 's "inactive"' && $active != 's "failed"' ]]; then
-        printf 'El servicio sigue activo. Los archivos instalados quedan disponibles.\n' >&2
+        printf 'The shutdown service is still running; nothing else was removed.\n' >&2
         exit 1
     fi
     systemctl --user --root=/ disable "$unit"
@@ -38,7 +38,7 @@ plugin_id=fleketbreaker.winsounds
 plugin_dir=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$plugin_id
 if [[ -e $plugin_dir || -L $plugin_dir ]]; then
     if command -v omarchy >/dev/null && ! omarchy plugin disable "$plugin_id" >/dev/null; then
-        printf 'No se pudo quitar el ícono de la barra. Ejecutá: omarchy plugin disable %s\n' "$plugin_id" >&2
+        printf 'Could not remove the bar icon. Run: omarchy plugin disable %s\n' "$plugin_id" >&2
     fi
     find "$plugin_dir" -depth -delete
     if command -v omarchy-shell >/dev/null; then omarchy-shell shell rescanPlugins >/dev/null || :; fi
@@ -49,15 +49,15 @@ for path in "$HOME/.local/bin/winsounds" "$HOME/.config/omarchy/hooks/post-boot.
 done
 
 if [[ ${1-} == --purge ]]; then
-    printf '¿Borrar estos datos de Winsounds? [s/N]\n%s\n%s\n%s\n' "$config_dir" "$data_dir" "$state_dir"
+    printf 'Delete this Winsounds data? [y/N]\n%s\n%s\n%s\n' "$config_dir" "$data_dir" "$state_dir"
     IFS= read -r answer || answer=
-    if [[ $answer == [sS] ]]; then
+    if [[ $answer == [yYsS] ]]; then
         for path in "$config_dir" "$data_dir" "$state_dir"; do
             if [[ -e $path || -L $path ]]; then find "$path" -depth -delete; fi
         done
-        printf 'Winsounds y sus datos se eliminaron.\n'
+        printf 'Winsounds and its data were removed.\n'
         exit 0
     fi
 fi
 
-printf 'Winsounds desinstalado. Se conservaron los audios, el catálogo y los ajustes.\n'
+printf 'Winsounds uninstalled. Sounds, catalog and settings were kept.\n'
