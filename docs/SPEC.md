@@ -87,3 +87,13 @@ Reglas:
 - Textos del plugin en `i18n/` (`es.json` y `en.json`), siempre con `Text.PlainText`.
 
 **CHECKPOINT: cuando el ícono esté en la barra, detenerse y pedir al dueño que lo mire y lo pruebe antes de cerrar la fase.**
+
+## Fase 6 — Preparar la publicación en el marketplace de Omarchy
+Referencia: https://plugins.omarchy.org/publish.html. `omarchy plugin add <git-url>` clona el repo entero en `~/.config/omarchy/plugins/<id>/` y solo habilita el plugin.
+
+1. Reestructurar el repo: `manifest.json`, `README.md` y `LICENSE` en la raíz, junto con el punto de entrada `BarWidget.qml` e `i18n/`. `install.sh` sigue funcionando desde un clon del repo y también desde la carpeta del plugin.
+2. Estado "Set up" en el panel: si falta la integración (comando, hook de inicio, servicio de cierre, catálogo o audios) o quedó desactualizada respecto del plugin, un botón ejecuta el `install.sh` del plugin. Se documenta también la vía por terminal.
+3. `LICENSE` MIT para el código. `README.md` en inglés: instalación, uso, dependencias, desinstalación y aviso de que los audios no se incluyen, pertenecen a Microsoft, se descargan de fuentes de terceros y que el proyecto no es oficial ni está afiliado a Microsoft.
+4. `manifest.json` con `author`, `description` y `license`; `preview.png` en la raíz con una captura del panel.
+5. Validaciones de la página: `omarchy plugin validate`, `qmllint -I "$OMARCHY_PATH/shell"`, `omarchy-shell shell rescanPlugins && omarchy plugin list --json`. Gitleaks sobre todo el historial. Sin symlinks en el repo.
+6. No hacer público el repo ni enviar la postulación: detenerse y mostrar el resultado al dueño.
