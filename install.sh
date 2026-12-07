@@ -34,7 +34,13 @@ install -m 644 catalog/catalog.tsv "$data_dir/catalog.tsv"
 # Plugin de la barra: se reemplaza entero para no dejar archivos viejos.
 plugin_id=fleketbreaker.winsounds
 plugin_dir=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$plugin_id
-if [[ -e $plugin_dir || -L $plugin_dir ]]; then rm -rf -- "$plugin_dir"; fi
+# La barra ya cargada conserva el código anterior aunque se recarguen los
+# plugins; si el panel cambió, hay que reiniciarla (D12).
+plugin_updated=0
+if [[ -e $plugin_dir || -L $plugin_dir ]]; then
+    if ! diff -rq plugin "$plugin_dir" >/dev/null 2>&1; then plugin_updated=1; fi
+    rm -rf -- "$plugin_dir"
+fi
 install -D -m 644 -t "$plugin_dir" plugin/manifest.json plugin/BarWidget.qml
 install -D -m 644 -t "$plugin_dir/i18n" plugin/i18n/*.json
 bar_ready=0
@@ -42,6 +48,9 @@ if command -v omarchy-shell >/dev/null && command -v omarchy >/dev/null &&
     omarchy-shell shell rescanPlugins >/dev/null &&
     omarchy plugin enable "$plugin_id" --section right >/dev/null; then
     bar_ready=1
+    if (( plugin_updated )) && ! omarchy-restart-shell >/dev/null; then
+        printf 'Para ver el panel actualizado, ejecutá: omarchy restart shell\n' >&2
+    fi
 fi
 
 systemctl --user --root=/ enable "$unit"
