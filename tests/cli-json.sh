@@ -17,10 +17,10 @@ printf 'RIFF' > "$data/sounds/alpha/a.wav"
 hash=$(sha256sum < "$data/sounds/alpha/a.wav"); hash=${hash%% *}
 missing=$(printf '0%.0s' {1..64})
 {
-    printf 'id\tnombre\taño\tbuild\ttier\tstartup_file\tstartup_provenance\tshutdown_file\tshutdown_provenance\tsource_urls\tsha256_startup\tsha256_shutdown\tstatus\tnotas\n'
-    printf 'alpha\tA "quoted" \\ <img src="https://example.invalid/x">\t1990\t\trtm\ta.wav\toriginal\t\tnone\thttps://example.invalid\t%s\t\tpartial\t\n' "$hash"
-    printf 'beta\tBeta\t1991\t\tbeta\tb.wav\toriginal\t\tnone\thttps://example.invalid\t%s\t\tpartial\t\n' "$missing"
-    printf 'vista-glass\tGlass\t2007\t\talt\tc.wav\tfallback:vista\t\tnone\thttps://example.invalid\t%s\t\tpartial\t\n' "$missing"
+    printf 'id\tnombre\taño\tbuild\ttier\tstartup_file\tstartup_provenance\tshutdown_file\tshutdown_provenance\tsource_urls\tsha256_startup\tsha256_shutdown\tstatus\tnotas\tname_en\n'
+    printf 'alpha\tA "quoted" \\ <img src="https://example.invalid/x">\t1990\t\trtm\ta.wav\toriginal\t\tnone\thttps://example.invalid\t%s\t\tpartial\t\tA "quoted" \\ <img src="https://example.invalid/x"> (English)\n' "$hash"
+    printf 'beta\tBeta\t1991\t\tbeta\tb.wav\toriginal\t\tnone\thttps://example.invalid\t%s\t\tpartial\t\tBeta\n' "$missing"
+    printf 'vista-glass\tGlass\t2007\t\talt\tc.wav\tfallback:vista\t\tnone\thttps://example.invalid\t%s\t\tpartial\t\tGlass\n' "$missing"
 } > "$data/catalog.tsv"
 printf 'alpha\n' > "$XDG_STATE_HOME/winsounds/current"
 
@@ -34,7 +34,7 @@ check 'list --json es JSON válido y conserva el nombre' python3 -I -c '
 import json, sys
 d = json.loads(sys.argv[1])
 assert [x["id"] for x in d] == ["alpha", "beta", "vista-glass"]
-assert d[0]["name"] == "A \"quoted\" \\ <img src=\"https://example.invalid/x\">"
+assert d[0]["name"] == "A \"quoted\" \\ <img src=\"https://example.invalid/x\"> (English)"
 assert d[0]["startup"] is True and d[0]["shutdown"] is False and d[0]["rotation"] is True
 assert d[1]["startup"] is False and d[1]["rotation"] is False
 assert d[2]["fixed_only"] is True and d[2]["rotation"] is False

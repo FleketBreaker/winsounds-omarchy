@@ -6,6 +6,8 @@ El catálogo cubre Windows 3.1 a Windows 7, con betas y esquemas alternativos. C
 
 **Eventos.** Los cierres marcados `logoff_as_shutdown` son sonidos de cierre de sesión. Las entradas históricas con Logon usan ese evento como entrada de sesión. Los esquemas no oficiales y los montajes de aficionados quedan fuera de la rotación predeterminada. El cierre reutilizado de Windows Me también corresponde a Logoff.
 
+**Nombre en inglés.** La columna `name_en` del TSV guarda el nombre que muestran `winsounds list` y el panel de la barra. Los identificadores no cambian.
+
 **Selección fija.** Glass, Pearl y Tinker solo se pueden elegir como versión fija. Usan el arranque de Vista y el cierre de cada esquema.
 
 | Edición | Año | Build | Tipo | Inicio | Cierre | Estado | Evidencia y observaciones |

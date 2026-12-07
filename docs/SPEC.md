@@ -21,7 +21,9 @@ Las reglas duras están en `AGENTS.md` y aplican a todas las fases.
 Alcance: Windows 3.1, 95, NT 4.0, 98/98 SE, NT 5.0 betas, 2000 (Beta 3 y RTM), Me, Neptune, Whistler, XP, Longhorn, Vista, 7, y esquemas alternativos relevantes (Plus!, OEM, Ultimate Extras) solo si tienen sonidos de inicio o cierre.
 Buscar más allá de las 3 fuentes (Internet Archive, BetaArchive, guidebookgallery, etc.), pero cada entrada necesita al menos una URL de origen concreta.
 
-Columnas: `id | nombre | año | build | tier (rtm|beta|alt|unofficial|fanmade) | startup_file | startup_provenance | shutdown_file | shutdown_provenance | source_urls | sha256_startup | sha256_shutdown | status (ok|partial|not_found) | notas`
+Columnas: `id | nombre | año | build | tier (rtm|beta|alt|unofficial|fanmade) | startup_file | startup_provenance | shutdown_file | shutdown_provenance | source_urls | sha256_startup | sha256_shutdown | status (ok|partial|not_found) | notas | name_en`
+
+`name_en` es el nombre en inglés que muestran `winsounds list` y el panel (Fase 5). `nombre` conserva el nombre en español del catálogo.
 
 Valores de provenance: `original` | `reused:<id>` | `logoff_as_shutdown` | `unofficial` | `fanmade` | `fallback:<id>` | `none`.
 
