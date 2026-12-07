@@ -25,7 +25,7 @@ El instalador configura el hook y el servicio de usuario, descarga los WAV y ver
 | Desactivar o volver a activar los sonidos | `winsounds off` o `winsounds on` |
 | Ver qué edición quedó elegida para la sesión | `winsounds status` |
 
-La edición fija o aleatoria se elige en el próximo inicio de sesión. Workgroups 3.11, Glass, Pearl y Tinker están disponibles como edición fija y en la vista previa. Glass, Pearl y Tinker toman el inicio de Vista.
+La edición fija o aleatoria se elige en el próximo inicio de sesión. Glass, Pearl y Tinker están disponibles como edición fija y en la vista previa. Glass, Pearl y Tinker toman el inicio de Vista.
 
 ## Ajustes de cierre
 

@@ -5,6 +5,10 @@ Formato: fecha · fase · qué se hizo · qué sigue · bloqueos.
 
 ---
 
+## 2026-12-07 · Catálogo 3.x
+- Windows 3.1 quedó como única edición 3.x, con TADA al inicio y CHIMES al cierre. Se retiraron `wfw311` y `nt3x`.
+- Se reinstaló Winsounds y se confirmó con `winsounds list` y `winsounds doctor` el catálogo de 20 entradas.
+
 ## 2026-12-07 · Fase 4
 - El reinicio real confirmó el cierre temprano de Workgroups 3.11 y que `ExecStop` evitó repetirlo. Queda solo como edición fija por su asignación histórica sin verificar.
 - La comparación de muestras decodificadas confirmó `owin31.wav = TADA.WAV` y `owfw311.wav = CHIMES.WAV`. Windows 3.1 y NT 3.x ya tenían el orden correcto.

@@ -32,7 +32,12 @@ read_config() {
             ENABLED) [[ $value == [01] ]] && enabled=$value ;;
             VOLUME) valid_volume "$value" && volume=$value ;;
             MODE) [[ $value == random || $value == fixed ]] && mode=$value ;;
-            FIXED_ID) fixed_id=$value ;;
+            FIXED_ID)
+                case $value in
+                    wfw311|nt3x) fixed_id=win31 ;;
+                    *) fixed_id=$value ;;
+                esac
+                ;;
             TIERS) tiers=${value#\"}; tiers=${tiers%\"} ;;
             SHUTDOWN_FALLBACK) [[ $value == family || $value == silent ]] && shutdown_fallback=$value ;;
             PLAY_ON_LOGOUT) [[ $value == [01] ]] && play_on_logout=$value ;;
@@ -136,7 +141,7 @@ read_state() {
 
 fixed_only() {
     case $1 in
-        wfw311|vista-glass|vista-pearl|vista-tinker) return 0 ;;
+        vista-glass|vista-pearl|vista-tinker) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -203,9 +208,9 @@ startup() {
 
 family() {
     case $1 in
-        win31|wfw311) printf classic ;;
+        win31) printf classic ;;
         win95|win98|winme|plus98-*) printf consumer ;;
-        nt3x|nt4|nt5|win2000*|neptune|whistler|winxp|xp-*) printf nt ;;
+        nt4|nt5|win2000*|neptune|whistler|winxp|xp-*) printf nt ;;
         vista*|win7|longhorn) printf vista ;;
     esac
 }

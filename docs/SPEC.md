@@ -18,7 +18,7 @@ Las reglas duras están en `AGENTS.md` y aplican a todas las fases.
 - Entregable: un resumen corto de hallazgos en `docs/PROGRESS.md` y cualquier supuesto que haya resultado falso.
 
 ## Fase 1 — Catálogo (`catalog/catalog.tsv` + `catalog/CATALOG.md`)
-Alcance: Windows 3.1, 3.11 WfW, NT 3.x, 95, NT 4.0, 98/98 SE, NT 5.0 betas, 2000 (Beta 3 y RTM), Me, Neptune, Whistler, XP, Longhorn, Vista, 7, y esquemas alternativos relevantes (Plus!, OEM, Ultimate Extras) solo si tienen sonidos de inicio o cierre.
+Alcance: Windows 3.1, 95, NT 4.0, 98/98 SE, NT 5.0 betas, 2000 (Beta 3 y RTM), Me, Neptune, Whistler, XP, Longhorn, Vista, 7, y esquemas alternativos relevantes (Plus!, OEM, Ultimate Extras) solo si tienen sonidos de inicio o cierre.
 Buscar más allá de las 3 fuentes (Internet Archive, BetaArchive, guidebookgallery, etc.), pero cada entrada necesita al menos una URL de origen concreta.
 
 Columnas: `id | nombre | año | build | tier (rtm|beta|alt|unofficial|fanmade) | startup_file | startup_provenance | shutdown_file | shutdown_provenance | source_urls | sha256_startup | sha256_shutdown | status (ok|partial|not_found) | notas`
@@ -28,7 +28,7 @@ Valores de provenance: `original` | `reused:<id>` | `logoff_as_shutdown` | `unof
 - Detectar reutilizaciones comparando sha256 entre versiones (por ejemplo, ¿Windows 7 reutiliza el startup de Vista? winhistory los agrupa y all-windows-sounds los separa; resolverlo con checksums, no por suposición).
 - Cuando las fuentes se contradigan, registrar el conflicto en `notas`.
 - Distinguir "shutdown" de "logoff" cuando la versión tenga ambos.
-- `fanmade` y `unofficial` quedan fuera de la rotación por defecto. `wfw311` solo se admite como selección fija porque su asignación de eventos no está verificada. `vista-glass`, `vista-pearl` y `vista-tinker` se admiten solo como selección fija y usan el inicio de Vista.
+- `fanmade` y `unofficial` quedan fuera de la rotación por defecto. `vista-glass`, `vista-pearl` y `vista-tinker` se admiten solo como selección fija y usan el inicio de Vista.
 
 **CHECKPOINT: al terminar la Fase 1, detenerse y pedir revisión de `CATALOG.md` antes de seguir.**
 

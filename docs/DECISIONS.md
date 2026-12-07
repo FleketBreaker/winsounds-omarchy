@@ -37,6 +37,10 @@ Cada decisión: qué se decidió, por qué, y qué la reabriría.
 - **Qué:** el servicio de usuario escucha `PrepareForShutdown` con un inhibidor de demora de logind y reproduce antes de que se detengan los servicios del sistema. Libera la demora al terminar. Un marcador temporal evita repetir una reproducción completada en `ExecStop`.
 - **Por qué:** en el primer reinicio Bluetooth se desconectó antes de `ExecStop`, aunque los procesos de PipeWire y WirePlumber seguían activos. El orden entre unidades del usuario no protege una salida que depende de un servicio del sistema.
 
-## D9 · Workgroups 3.11 solo por selección fija
+## D9 · Workgroups 3.11 solo por selección fija (reemplazada por D10)
 - **Qué:** conserva el par invertido que atribuye Winhistory y queda fuera de la rotación y de los cierres de sustitución de otras ediciones.
 - **Por qué:** se verificó la identidad de los dos sonidos comparando PCM. Sigue pendiente verificar la asignación de eventos en los medios de Workgroups 3.11.
+
+## D10 · Una sola entrada para la familia 3.x
+- **Qué:** por decisión del dueño, queda `win31` con TADA al inicio y CHIMES al cierre. Se retiran `wfw311` y `nt3x` del catálogo y la selección. Una configuración fija guardada con alguno de esos IDs pasa a elegir `win31`.
+- **Por qué:** las tres entradas usaban los mismos dos audios; mantener las tres repetía sonidos en la rotación.
