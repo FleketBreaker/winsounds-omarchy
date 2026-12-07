@@ -18,6 +18,7 @@ Sistema para Omarchy (Arch + Hyprland) que, en cada inicio de sesión gráfica, 
 
 ## Protocolo de sesión (obligatorio)
 - **Al empezar:** leer los archivos de arriba y correr `git pull`.
+- **Publicación de este repositorio:** hacé commit y push a `main` de los cambios de la tarea sin pedir autorización adicional. Revisá lo preparado y ejecutá Gitleaks sobre los cambios y el historial antes de publicar. Usá un push normal.
 - **Durante:** commits chicos y descriptivos (`feat:`, `fix:`, `docs:`, `catalog:`, `test:`).
 - **Al terminar una fase o la sesión:** actualizar `docs/PROGRESS.md` (qué se hizo, qué falta, bloqueos, próximos pasos concretos). Si se tomó una decisión de diseño, agregarla a `docs/DECISIONS.md` con su motivo. Después hacer `git push`.
 - La próxima sesión tiene que poder seguir leyendo solo el repo, sin el chat anterior.
